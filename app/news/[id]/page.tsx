@@ -1,11 +1,12 @@
 import { jsonLdStringify } from '@/lib/json-ld';
 import type { Metadata } from 'next';
+import localFont from 'next/font/local';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { NewsShare } from '@/components/news-share';
 import { NewsCard } from '@/components/news-card';
 import { BrandMark } from '@/components/brand-mark';
-import { ReviewedNewsCover, ReviewedNewsCoverage, ReviewedNewsSources } from '@/components/reviewed-news-coverage';
+import { ReviewedNewsHero, ReviewedNewsCoverage, ReviewedNewsSources } from '@/components/reviewed-news-coverage';
 import { buildArticleMetadata, buildPageMetadata } from '@/lib/metadata';
 import { getGeneratedNewsEditorial } from '@/lib/news-editorial';
 import {
@@ -20,6 +21,13 @@ import styles from './news-detail.module.css';
 
 export const revalidate = 1800;
 export const dynamicParams = true;
+
+const newsArabic = localFont({
+  src: '../../fonts/cairo-arabic-variable.woff2',
+  display: 'swap',
+  weight: '200 1000',
+  fallback: ['Tahoma', 'Arial', 'sans-serif'],
+});
 
 type NewsDetailPageProps = {
   params: Promise<{ id: string }>;
@@ -188,8 +196,8 @@ export default async function NewsDetailPage({ params }: NewsDetailPageProps) {
   };
 
   return (
-    <main id="main-content" className={`${styles.main} ${styles.editorial} ${reviewedContext ? styles.reviewedPage : ''}`}>
-      <header className={`${styles.hero} ${reviewedContext ? styles.reviewedHero : ''}`} data-topic={item.topic}>
+    <main id="main-content" className={`${styles.main} ${reviewedContext ? `${styles.reviewedPage} ${newsArabic.className}` : styles.editorial}`}>
+      {reviewedContext ? <ReviewedNewsHero context={reviewedContext} publishedAt={item.publishedAt} publishedLabel={dateFormatter.format(new Date(item.publishedAt))} readingMinutes={readingMinutes} /> : <header className={styles.hero} data-topic={item.topic}>
         <div className={styles.heroPattern} aria-hidden="true" />
         <div className={`shell ${styles.heroShell}`}>
           <nav className="breadcrumbs breadcrumbs--dark" aria-label="مسار التنقل">
@@ -198,8 +206,6 @@ export default async function NewsDetailPage({ params }: NewsDetailPageProps) {
             <span>{item.topic}</span>
           </nav>
 
-          <div className={reviewedContext ? styles.reviewedHeroGrid : undefined}>
-            <div>
               <div className={styles.kicker}>
                 <span>{item.topic}</span>
                 <span aria-hidden="true">•</span>
@@ -212,16 +218,13 @@ export default async function NewsDetailPage({ params }: NewsDetailPageProps) {
                 <div><small>الناشر الأصلي</small><strong>{item.source}</strong></div>
                 <time dateTime={item.publishedAt}>{dateFormatter.format(new Date(item.publishedAt))}</time>
               </div>
-            </div>
-            {reviewedContext ? <ReviewedNewsCover context={reviewedContext} /> : null}
-          </div>
         </div>
-      </header>
+      </header>}
 
       <div className={`shell ${styles.layout}`}>
         <article className={styles.article}>
           <nav className={styles.readingTools} aria-label="تنقل داخل الخبر"><span>قراءة في نحو {readingMinutes.toLocaleString('ar-EG')} دقيقة</span><a href="#news-story-title">{reviewedContext ? 'التفاصيل' : 'الموجز'}</a>{reviewedContext ? <><a href="#news-villages-title">القرى السبع</a><a href="#news-check-title">موقف أرضك</a></> : null}<a href="#news-facts-title">بطاقة الخبر</a><a href={item.url} target="_blank" rel="noopener noreferrer">المصدر الأصلي ↗</a></nav>
-          <NewsShare title={item.title} url={pageUrl} />
+          {!reviewedContext ? <NewsShare title={item.title} url={pageUrl} /> : null}
           {reviewedContext ? null : generatedEditorial ? (
             <div className={`${styles.disclosure} ${styles.editorialDisclosure}`} role="note">
               <span aria-hidden="true">✓</span>
@@ -330,7 +333,7 @@ export default async function NewsDetailPage({ params }: NewsDetailPageProps) {
             </dl>
           </section>
 
-          {reviewedContext ? <ReviewedNewsSources context={reviewedContext} /> : <section className={styles.method} aria-labelledby="news-method-title">
+          {reviewedContext ? <><NewsShare title={item.title} url={pageUrl} /><ReviewedNewsSources context={reviewedContext} /></> : <section className={styles.method} aria-labelledby="news-method-title">
             <span className="eyebrow eyebrow--dark">منهجية النشر</span>
             <h2 id="news-method-title">صلة مباشرة ومصدر ظاهر</h2>
             {generatedEditorial ? (
@@ -353,6 +356,7 @@ export default async function NewsDetailPage({ params }: NewsDetailPageProps) {
         </article>
 
         <aside className={styles.sourcePanel} aria-label="مصدر الخبر الأصلي">
+          {reviewedContext ? <nav className={styles.articleNav} aria-label="أقسام الخبر"><strong>في هذا الخبر</strong><a href="#news-villages-title">أسماء القرى السبع</a><a href="#news-story-title">تفاصيل الإعلان</a><a href="#news-meaning-title">ماذا يعني التحديث؟</a><a href="#news-check-title">التحقق من موقف أرضك</a><a href="#news-faq-title">أسئلة أهل البلد</a><a href="#news-method-title">المصادر والمراجعة</a></nav> : null}
           <div className={styles.sourceBrand}><BrandMark /></div>
           <span className={styles.sourceLabel}>المصدر الأصلي والمرجع النهائي</span>
           <h2>{item.source}</h2>
