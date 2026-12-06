@@ -16,18 +16,25 @@ export function ReviewedNewsHero({ context, publishedAt, publishedLabel, reading
   return (
     <>
       <header className={styles.hero}>
-        <figure className={styles.heroImage}>
-          <Image src={context.image.src} fill alt={context.image.alt} sizes="100vw" preload />
-          <figcaption>{context.image.caption}</figcaption>
-        </figure>
         <div className={`shell ${styles.heroInner}`}>
           <nav className={styles.breadcrumbs} aria-label="مسار التنقل"><Link href="/">الرئيسية</Link><span>/</span><Link href="/news">أخبار العسيرات</Link><span>/</span><span>خدمات وتنمية</span></nav>
-          <div className={styles.heroCopy}>
-            <span className={styles.heroKicker}>من سوهاج إلى قرى العسيرات</span>
-            <h1>تحديث الأحوزة العمرانية<span>٧ قرى من العسيرات ضمن القائمة</span></h1>
-            <p>اعتماد تحديث الأحوزة العمرانية لدفعة من ٣٣ قرية بسوهاج. هذه أسماء القرى الواردة في دليل العسيرات، وتفاصيل الخبر وما يعنيه للأهالي.</p>
-            <div className={styles.heroMeta}><span>المصدر الأصلي <strong>{context.item.source}</strong></span><time dateTime={publishedAt}>{publishedLabel}</time><span>قراءة في {readingMinutes.toLocaleString('ar-EG')} دقائق</span></div>
-            <small className={styles.heroImageNote}>{context.image.caption}</small>
+          <div className={styles.heroGrid}>
+            <div className={styles.heroCopy}>
+              <span className={styles.heroKicker}>من سوهاج إلى قرى العسيرات</span>
+              <h1>تحديث الأحوزة العمرانية<span>٧ قرى من العسيرات ضمن القائمة</span></h1>
+              <p>اعتماد تحديث الأحوزة العمرانية لدفعة من ٣٣ قرية بسوهاج. هذه أسماء القرى الواردة في دليل العسيرات، وتفاصيل الخبر وما يعنيه للأهالي.</p>
+              <div className={styles.heroMeta}><span>المصدر الأصلي <strong>{context.item.source}</strong></span><time dateTime={publishedAt}>{publishedLabel}</time><span>قراءة في {readingMinutes.toLocaleString('ar-EG')} دقائق</span></div>
+            </div>
+            <figure className={styles.heroImage}>
+              <Image
+                src={context.image.src}
+                width={context.image.width}
+                height={context.image.height}
+                alt={context.image.alt}
+                sizes="(max-width: 900px) calc(100vw - 48px), (max-width: 1212px) 46vw, 540px"
+                preload
+              />
+            </figure>
           </div>
         </div>
       </header>
