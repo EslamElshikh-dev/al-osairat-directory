@@ -59,10 +59,10 @@ export async function generateMetadata({ params }: NewsDetailPageProps): Promise
 
   if (reviewedContext) {
     const image = {
-      url: `${siteConfig.url}${reviewedContext.image.src}`,
-      width: reviewedContext.image.width,
-      height: reviewedContext.image.height,
-      alt: reviewedContext.image.alt,
+      url: `${siteConfig.url}${reviewedContext.shareImage.src}`,
+      width: reviewedContext.shareImage.width,
+      height: reviewedContext.shareImage.height,
+      alt: reviewedContext.shareImage.alt,
       type: 'image/jpeg',
     };
     const metadata = buildPageMetadata({
@@ -70,8 +70,8 @@ export async function generateMetadata({ params }: NewsDetailPageProps): Promise
       description,
       path,
       noIndex: true,
-      imageUrl: reviewedContext.image.src,
-      imageAlt: reviewedContext.image.alt,
+      imageUrl: reviewedContext.shareImage.src,
+      imageAlt: reviewedContext.shareImage.alt,
     });
     return {
       ...metadata,
