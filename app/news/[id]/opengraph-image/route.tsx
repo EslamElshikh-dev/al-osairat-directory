@@ -25,9 +25,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const { id } = await params;
   const reviewed = getReviewedNewsContext(id);
   if (reviewed) {
-    // Keep existing shared image URLs working with the exact article photo.
-    const photo = await readFile(join(process.cwd(), 'public', reviewed.image.src));
-    return new Response(new Uint8Array(photo), {
+    // Existing image URLs also serve the current branded sharing cover.
+    const cover = await readFile(join(process.cwd(), 'public', reviewed.shareImage.src));
+    return new Response(new Uint8Array(cover), {
       headers: {
         'Content-Type': 'image/jpeg',
         'Cache-Control': 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800',
