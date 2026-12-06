@@ -55,7 +55,7 @@
   text-wrap: balance;
 }
 
-.heroShell > p {
+.heroShell > p, .heroSummary {
   max-width: 850px;
   margin: 21px 0 28px;
   color: rgba(255, 255, 255, .78);
@@ -204,3 +204,15 @@
 .editorial .sourceHome { min-height:44px; align-items:center; color:#526947; font-size:.8125rem; }
 .editorial a:focus-visible { outline:3px solid #93702d; outline-offset:4px; }
 @media (max-width:620px) { .editorial .heroShell { padding-block:28px; } .editorial .hero h1 { font-size:1.55rem; } .editorial .article p { font-size:.9375rem; } }
+
+.editorial .reviewedHero .heroShell { max-width: 1280px; padding-block: 30px 42px; }
+.reviewedHeroGrid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 38px; align-items: center; margin-top: 22px; }
+.editorial .reviewedHero h1 { font-size: clamp(1.65rem, 2.5vw, 2.5rem); line-height: 1.7; }
+.editorial .reviewedHero .kicker { margin-top: 0; }
+.editorial .reviewedHero .heroSummary { margin-block: 16px 24px; font-size: 1rem; line-height: 2; }
+.editorial .reviewedHero .heroMeta small, .editorial .reviewedHero .heroMeta time { font-size: .875rem; }
+.editorial .reviewedHero .heroMeta strong { font-size: 1rem; }
+.editorial.reviewedPage .article p { font-size: 1rem; }
+.editorial.reviewedPage .sourcePanel .updateNote { color: #5e704e; border-top-color: #cbd7b4; font-size: .875rem; }
+.editorial.reviewedPage .sourcePanel .updateNote strong { color: #34553b; font-size: .875rem; }
+@media (max-width: 760px) { .reviewedHeroGrid { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
