@@ -23,9 +23,9 @@ export const revalidate = 1800;
 export const dynamicParams = true;
 
 const newsArabic = localFont({
-  src: '../../fonts/cairo-arabic-variable.woff2',
+  src: '../../fonts/noto-sans-arabic-variable.woff2',
   display: 'swap',
-  weight: '200 1000',
+  weight: '100 900',
   fallback: ['Tahoma', 'Arial', 'sans-serif'],
 });
 
@@ -56,6 +56,30 @@ export async function generateMetadata({ params }: NewsDetailPageProps): Promise
   const reviewedContext = getReviewedNewsContext(item.id);
   const description = detailDescription(item.title, reviewedContext?.summary || item.sourceExcerpt || item.summary);
   const fullArticle = isFullNewsArticle(item);
+
+  if (reviewedContext) {
+    const image = {
+      url: `${siteConfig.url}${reviewedContext.image.src}`,
+      width: reviewedContext.image.width,
+      height: reviewedContext.image.height,
+      alt: reviewedContext.image.alt,
+      type: 'image/jpeg',
+    };
+    const metadata = buildPageMetadata({
+      title: item.title,
+      description,
+      path,
+      noIndex: true,
+      imageUrl: reviewedContext.image.src,
+      imageAlt: reviewedContext.image.alt,
+    });
+    return {
+      ...metadata,
+      alternates: { canonical: item.url },
+      openGraph: { ...metadata.openGraph, images: [image] },
+      twitter: { ...metadata.twitter, images: [image.url] },
+    };
+  }
 
   if (fullArticle && item.editorial) {
     return {

@@ -206,37 +206,37 @@
 @media (max-width:620px) { .editorial .heroShell { padding-block:28px; } .editorial .hero h1 { font-size:1.55rem; } .editorial .article p { font-size:.9375rem; } }
 
 
-/* Reviewed local reporting: an independent reading surface with Cairo Arabic. */
+/* Reviewed local reporting: an independent reading surface with Noto Sans Arabic. */
 .reviewedPage { color: #213d2e; background: #f5f8f6; }
 .reviewedPage .layout { padding-block: 36px 72px; grid-template-columns: minmax(0, 1fr) 248px; gap: 30px; }
 .reviewedPage .article { gap: 26px; }
 .reviewedPage .readingTools { margin: 0; padding: 0 0 20px; border: 0; border-bottom: 1px solid #dbe6dd; border-radius: 0; background: transparent; gap: 8px; }
 .reviewedPage .readingTools > span { color: #597464; font-size: .875rem; }
-.reviewedPage .readingTools a { padding: 9px 12px; background: #eaf2ec; color: #26523a; font-size: .875rem; font-weight: 650; }
+.reviewedPage .readingTools a { padding: 9px 12px; background: #eaf2ec; color: #26523a; font-size: .875rem; font-weight: 600; }
 .reviewedPage .article > section { border-color: #e0e8e3; border-radius: 22px; background: #fff; box-shadow: none; }
 .reviewedPage .facts { padding: 28px 32px; }
-.reviewedPage .facts h2 { font-size: 1.5rem; font-weight: 750; line-height: 1.8; }
-.reviewedPage .facts dt { color: #607666; font-size: .875rem; font-weight: 600; }
-.reviewedPage .facts dd { color: #234a35; font-size: 1rem; font-weight: 650; line-height: 1.9; }
+.reviewedPage .facts h2 { font-size: 1.5rem; font-weight: 650; line-height: 1.8; }
+.reviewedPage .facts dt { color: #607666; font-size: .875rem; font-weight: 550; }
+.reviewedPage .facts dd { color: #234a35; font-size: 1rem; font-weight: 600; line-height: 1.9; }
 .reviewedPage .facts dl > div { border-color: #e2eae4; border-radius: 10px; background: #f6f9f6; }
 .reviewedPage .sourcePanel { top: 102px; padding: 24px; border: 1px solid #dfe8e2; border-radius: 18px; color: #234a35; background: #fff; box-shadow: none; }
 .reviewedPage .sourcePanel::after { display: none; }
 .reviewedPage .sourceBrand { display: none; }
 .reviewedPage .sourceLabel { color: #657b6a; font-size: .875rem; line-height: 1.9; }
-.reviewedPage .sourcePanel h2 { margin-top: 5px; font-size: 1.625rem; font-weight: 750; line-height: 1.8; }
+.reviewedPage .sourcePanel h2 { margin-top: 5px; font-size: 1.625rem; font-weight: 650; line-height: 1.8; }
 .reviewedPage .sourcePanel > p { margin-block: 10px 20px; color: #506d5a; font-size: .9375rem; line-height: 1.95; }
-.reviewedPage .sourcePanel :global(.button) { min-height: 48px; padding: 11px 8px; border-color: #205139; border-radius: 10px; background: #205139; color: #fff; font-size: .9375rem; font-weight: 600; }
+.reviewedPage .sourcePanel :global(.button) { min-height: 48px; padding: 11px 8px; border-color: #205139; border-radius: 10px; background: #205139; color: #fff; font-size: .9375rem; font-weight: 550; }
 .reviewedPage .sourceHome { min-height: 44px; margin-top: 8px; align-items: center; color: #3a6549; font-size: .875rem; }
 .reviewedPage .updateNote { border-top-color: #dfe8e2; color: #5a7563; font-size: .875rem; line-height: 1.9; }
 .reviewedPage .updateNote strong { margin-bottom: 5px; color: #275039; font-size: .875rem; }
 .articleNav { display: grid; gap: 3px; margin-bottom: 24px; padding-bottom: 24px; border-bottom: 1px solid #dfe8e2; }
-.articleNav strong { margin-bottom: 10px; color: #244d35; font-size: 1.125rem; font-weight: 750; }
+.articleNav strong { margin-bottom: 10px; color: #244d35; font-size: 1.125rem; font-weight: 650; }
 .articleNav a { display: flex; align-items: center; min-height: 44px; padding: 8px 10px; border-radius: 7px; color: #496553; font-size: .9375rem; line-height: 1.8; }
 .articleNav a:hover { background: #edf5ef; color: #17452d; }
 .reviewedPage :global(.us-news-share) { margin: 0; padding: 28px 32px; border-color: #dfe8e2; border-radius: 22px; background: #fff; }
-.reviewedPage :global(.us-news-share strong) { font-size: 1.125rem; font-weight: 700; }
+.reviewedPage :global(.us-news-share strong) { font-size: 1.125rem; font-weight: 600; }
 .reviewedPage :global(.us-news-share p) { font-size: 1rem; line-height: 1.95; }
-.reviewedPage :global(.us-news-share__actions :is(button,a)) { font-size: 1rem; font-weight: 600; }
+.reviewedPage :global(.us-news-share__actions :is(button,a)) { font-size: 1rem; font-weight: 550; }
 .reviewedPage .related { border-top-color: #dfe8e2; background: #edf3ee; }
 .reviewedPage a:focus-visible { outline: 3px solid #ac873b; outline-offset: 4px; }
 @media (max-width: 980px) {
