@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { NewsShare } from '@/components/news-share';
 import { NewsCard } from '@/components/news-card';
 import { BrandMark } from '@/components/brand-mark';
+import { ReviewedNewsCover, ReviewedNewsCoverage, ReviewedNewsSources } from '@/components/reviewed-news-coverage';
 import { buildArticleMetadata, buildPageMetadata } from '@/lib/metadata';
 import { getGeneratedNewsEditorial } from '@/lib/news-editorial';
 import {
@@ -14,6 +15,7 @@ import {
   newsItemPath,
 } from '@/lib/news';
 import { siteConfig } from '@/lib/site';
+import { getReviewedNewsContext } from '@/lib/news-local-context';
 import styles from './news-detail.module.css';
 
 export const revalidate = 1800;
@@ -43,7 +45,8 @@ export async function generateMetadata({ params }: NewsDetailPageProps): Promise
   if (!item) return { title: 'الخبر غير متاح', robots: { index: false, follow: true } };
 
   const path = newsItemPath(item);
-  const description = detailDescription(item.title, item.sourceExcerpt || item.summary);
+  const reviewedContext = getReviewedNewsContext(item.id);
+  const description = detailDescription(item.title, reviewedContext?.summary || item.sourceExcerpt || item.summary);
   const fullArticle = isFullNewsArticle(item);
 
   if (fullArticle && item.editorial) {
@@ -81,14 +84,22 @@ export default async function NewsDetailPage({ params }: NewsDetailPageProps) {
   const [item, feed] = await Promise.all([getLocalNewsItem(id), getLocalNews(16)]);
   if (!item) notFound();
 
+  const reviewedContext = getReviewedNewsContext(item.id);
   const fullArticle = isFullNewsArticle(item);
   const excerpt = item.sourceExcerpt || item.summary;
-  const generatedEditorial = fullArticle
+  const generatedEditorial = fullArticle || reviewedContext
     ? undefined
     : item.generatedEditorial || (!item.persisted ? await getGeneratedNewsEditorial(item) : undefined);
-  const sourceDigest = fullArticle || generatedEditorial ? undefined : item.sourceDigest;
-  const heroSummary = generatedEditorial?.lead || sourceDigest?.lead || excerpt;
-  const readingWords=[heroSummary||'',...(item.editorial?.body||generatedEditorial?.body||sourceDigest?.excerpts||[])].join(' ').split(/\s+/).filter(Boolean).length;
+  const sourceDigest = fullArticle || generatedEditorial || reviewedContext ? undefined : item.sourceDigest;
+  const heroSummary = reviewedContext?.summary || generatedEditorial?.lead || sourceDigest?.lead || excerpt;
+  const reviewedText = reviewedContext ? [
+    reviewedContext.lead, reviewedContext.overview, reviewedContext.administrativeNote,
+    ...reviewedContext.explanation.flatMap((part) => [part.title, part.text]),
+    ...reviewedContext.steps.flatMap((step) => [step.title, step.text]),
+    reviewedContext.limitations,
+    ...reviewedContext.faqs.flatMap((faq) => [faq.question, faq.answer]),
+  ] : undefined;
+  const readingWords = [heroSummary || '', ...(reviewedText || item.editorial?.body || generatedEditorial?.body || sourceDigest?.excerpts || [])].join(' ').split(/\s+/).filter(Boolean).length;
   const readingMinutes=Math.max(1,Math.ceil(readingWords/180));
   const pageUrl = `${siteConfig.url}${newsItemPath(item)}`;
   const related = feed.items
@@ -127,13 +138,26 @@ export default async function NewsDetailPage({ params }: NewsDetailPageProps) {
     description: detailDescription(item.title, heroSummary),
     url: pageUrl,
     datePublished: item.publishedAt,
-    ...(generatedEditorial || sourceDigest ? {
-      dateModified: generatedEditorial?.generatedAt || sourceDigest?.preparedAt,
+    ...(generatedEditorial || sourceDigest || reviewedContext ? {
+      dateModified: reviewedContext?.reviewedAt || generatedEditorial?.generatedAt || sourceDigest?.preparedAt,
     } : {}),
     inLanguage: 'ar-EG',
     isPartOf: { '@id': `${siteConfig.url}#website` },
-    citation: item.url,
-    ...(generatedEditorial ? {
+    citation: reviewedContext ? reviewedContext.sources.map((source) => source.url) : item.url,
+    ...(reviewedContext ? {
+      abstract: reviewedContext.summary,
+      text: reviewedText?.join(' '),
+      reviewedBy: { '@type': 'Person', name: reviewedContext.reviewer },
+      lastReviewed: reviewedContext.reviewedAt,
+      image: {
+        '@type': 'ImageObject',
+        url: `${siteConfig.url}${reviewedContext.image.src}`,
+        width: reviewedContext.image.width,
+        height: reviewedContext.image.height,
+        caption: reviewedContext.image.caption,
+      },
+      about: reviewedContext.villages.map((village) => ({ '@type': 'Place', name: village.name, url: `${siteConfig.url}${village.href}` })),
+    } : generatedEditorial ? {
       abstract: generatedEditorial.lead,
       text: generatedEditorial.body.join(' '),
     } : sourceDigest ? {
@@ -164,8 +188,8 @@ export default async function NewsDetailPage({ params }: NewsDetailPageProps) {
   };
 
   return (
-    <main id="main-content" className={`${styles.main} ${styles.editorial}`}>
-      <header className={styles.hero} data-topic={item.topic}>
+    <main id="main-content" className={`${styles.main} ${styles.editorial} ${reviewedContext ? styles.reviewedPage : ''}`}>
+      <header className={`${styles.hero} ${reviewedContext ? styles.reviewedHero : ''}`} data-topic={item.topic}>
         <div className={styles.heroPattern} aria-hidden="true" />
         <div className={`shell ${styles.heroShell}`}>
           <nav className="breadcrumbs breadcrumbs--dark" aria-label="مسار التنقل">
@@ -174,26 +198,31 @@ export default async function NewsDetailPage({ params }: NewsDetailPageProps) {
             <span>{item.topic}</span>
           </nav>
 
-          <div className={styles.kicker}>
-            <span>{item.topic}</span>
-            <span aria-hidden="true">•</span>
-            <span>{item.village}</span>
-          </div>
-          <h1>{item.title}</h1>
-          <p>{heroSummary || 'تفاصيل هذه التغطية متاحة لدى المصدر الأصلي، وتعرض هذه الصفحة بيانات الخبر ومصدره الموثق.'}</p>
-          <div className={styles.heroMeta}>
-            <span className={styles.brand}><BrandMark compact /></span>
-            <div><small>الناشر الأصلي</small><strong>{item.source}</strong></div>
-            <time dateTime={item.publishedAt}>{dateFormatter.format(new Date(item.publishedAt))}</time>
+          <div className={reviewedContext ? styles.reviewedHeroGrid : undefined}>
+            <div>
+              <div className={styles.kicker}>
+                <span>{item.topic}</span>
+                <span aria-hidden="true">•</span>
+                <span>{item.village}</span>
+              </div>
+              <h1>{item.title}</h1>
+              <p className={styles.heroSummary}>{heroSummary || 'تفاصيل هذه التغطية متاحة لدى المصدر الأصلي، وتعرض هذه الصفحة بيانات الخبر ومصدره الموثق.'}</p>
+              <div className={styles.heroMeta}>
+                <span className={styles.brand}><BrandMark compact /></span>
+                <div><small>الناشر الأصلي</small><strong>{item.source}</strong></div>
+                <time dateTime={item.publishedAt}>{dateFormatter.format(new Date(item.publishedAt))}</time>
+              </div>
+            </div>
+            {reviewedContext ? <ReviewedNewsCover context={reviewedContext} /> : null}
           </div>
         </div>
       </header>
 
       <div className={`shell ${styles.layout}`}>
         <article className={styles.article}>
-          <nav className={styles.readingTools} aria-label="تنقل داخل الخبر"><span>قراءة في نحو {readingMinutes.toLocaleString('ar-EG')} دقيقة</span><a href="#news-story-title">الموجز</a><a href="#news-facts-title">بطاقة الخبر</a><a href={item.url} target="_blank" rel="noopener noreferrer">المصدر الأصلي ↗</a></nav>
+          <nav className={styles.readingTools} aria-label="تنقل داخل الخبر"><span>قراءة في نحو {readingMinutes.toLocaleString('ar-EG')} دقيقة</span><a href="#news-story-title">{reviewedContext ? 'التفاصيل' : 'الموجز'}</a>{reviewedContext ? <><a href="#news-villages-title">القرى السبع</a><a href="#news-check-title">موقف أرضك</a></> : null}<a href="#news-facts-title">بطاقة الخبر</a><a href={item.url} target="_blank" rel="noopener noreferrer">المصدر الأصلي ↗</a></nav>
           <NewsShare title={item.title} url={pageUrl} />
-          {generatedEditorial ? (
+          {reviewedContext ? null : generatedEditorial ? (
             <div className={`${styles.disclosure} ${styles.editorialDisclosure}`} role="note">
               <span aria-hidden="true">✓</span>
               <div>
@@ -241,7 +270,7 @@ export default async function NewsDetailPage({ params }: NewsDetailPageProps) {
             </div>
           ) : null}
 
-          <section className={styles.story} aria-labelledby="news-story-title">
+          {reviewedContext ? <ReviewedNewsCoverage context={reviewedContext} /> : <section className={styles.story} aria-labelledby="news-story-title">
             <span className="eyebrow eyebrow--dark">
               {fullArticle ? 'تغطية دليل العسيرات' : generatedEditorial ? `تغطية أصلية استنادًا إلى ${item.source}` : `بحسب ${item.source}`}
             </span>
@@ -265,7 +294,7 @@ export default async function NewsDetailPage({ params }: NewsDetailPageProps) {
             ) : (
               <p>لم يرسل المصدر وصفًا كافيًا عبر قناة الربط. نعرض العنوان والبيانات المؤكدة فقط، ويمكن قراءة التفاصيل الكاملة من صفحة الناشر.</p>
             )}
-          </section>
+          </section>}
 
           {generatedEditorial ? (
             <section className={styles.highlights} aria-labelledby="news-highlights-title">
@@ -301,7 +330,7 @@ export default async function NewsDetailPage({ params }: NewsDetailPageProps) {
             </dl>
           </section>
 
-          <section className={styles.method} aria-labelledby="news-method-title">
+          {reviewedContext ? <ReviewedNewsSources context={reviewedContext} /> : <section className={styles.method} aria-labelledby="news-method-title">
             <span className="eyebrow eyebrow--dark">منهجية النشر</span>
             <h2 id="news-method-title">صلة مباشرة ومصدر ظاهر</h2>
             {generatedEditorial ? (
@@ -320,7 +349,7 @@ export default async function NewsDetailPage({ params }: NewsDetailPageProps) {
                 ثم راجع الرابط، وحدد القرية والتصنيف، واستبعد النتائج المكررة قبل عرضها.
               </p>
             )}
-          </section>
+          </section>}
         </article>
 
         <aside className={styles.sourcePanel} aria-label="مصدر الخبر الأصلي">
@@ -328,7 +357,7 @@ export default async function NewsDetailPage({ params }: NewsDetailPageProps) {
           <span className={styles.sourceLabel}>المصدر الأصلي والمرجع النهائي</span>
           <h2>{item.source}</h2>
           <p>
-            يعرض الدليل موجزًا ومقتطفات محدودة منسوبة بوضوح إلى المصدر. قد يحدّث الناشر الوقائع أو يصححها لاحقًا؛ لذلك تبقى صفحته المرجع النهائي.
+            {reviewedContext ? 'تستند وقائع الإعلان إلى اليوم السابع، وأضفنا مراجعة محلية بأسماء القرى وشرحًا من مراجع تخطيطية موضحة أسفل الخبر. تبقى الخرائط والإفادات الرسمية المرجع لموقف أي أرض.' : 'يعرض الدليل موجزًا ومقتطفات محدودة منسوبة بوضوح إلى المصدر. قد يحدّث الناشر الوقائع أو يصححها لاحقًا؛ لذلك تبقى صفحته المرجع النهائي.'}
           </p>
           <a
             href={item.url}
@@ -347,8 +376,8 @@ export default async function NewsDetailPage({ params }: NewsDetailPageProps) {
           <div className={styles.updateNote}>
             <i aria-hidden="true" />
             <span>
-              <strong>تحديث تلقائي</strong>
-              تفحص المهمة الخلفية القنوات كل 30 دقيقة، وتحفظ التغطية مسبقًا في قاعدة البيانات ثم تجددها إذا تغيرت المادة المصدرية.
+              <strong>{reviewedContext ? 'آخر مراجعة محلية' : 'تحديث تلقائي'}</strong>
+              {reviewedContext ? <time dateTime={reviewedContext.reviewedAt}>٦ ديسمبر ٢٠٢٦ · أسماء وروابط وشرح موثق</time> : 'تفحص المهمة الخلفية القنوات كل 30 دقيقة، وتحفظ التغطية مسبقًا في قاعدة البيانات ثم تجددها إذا تغيرت المادة المصدرية.'}
             </span>
           </div>
         </aside>

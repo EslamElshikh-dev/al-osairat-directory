@@ -1,6 +1,7 @@
 import { cache } from 'react';
 import { villages } from './data/base';
 import { normalizeArabic } from './site';
+import { applyReviewedNewsSummary, getReviewedNewsFallback } from './news-local-context';
 
 export type NewsTopic = 'خدمات وتنمية' | 'الصحة' | 'التعليم' | 'المجتمع' | 'أخبار وحوادث';
 
@@ -703,6 +704,7 @@ export async function collectLocalNewsFromSources(limit = 80): Promise<LocalNews
   const settled = await Promise.allSettled(newsSources.map((source) => fetchSource(source)));
   const liveItems = settled.flatMap((result) => result.status === 'fulfilled' ? result.value : []);
   const merged = deduplicate([...liveItems, ...archivedNews])
+    .map(applyReviewedNewsSummary)
     .toSorted((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
     .slice(0, limit);
 
@@ -722,16 +724,17 @@ export async function getLocalNews(limit = 80): Promise<LocalNewsFeed> {
       const { getStoredLocalNews } = await import('./news-persistence');
       const stored = await getStoredLocalNews(limit);
       if (stored?.items.length) {
-        if (process.env.VERCEL_ENV !== 'preview') return stored;
+        if (process.env.VERCEL_ENV !== 'preview') return { ...stored, items: stored.items.map(applyReviewedNewsSummary) };
 
         try {
           const sources = await collectLocalNewsFromSources(limit);
           const items = deduplicate([...sources.items, ...stored.items])
+            .map(applyReviewedNewsSummary)
             .toSorted((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
             .slice(0, limit);
           return { ...sources, items };
         } catch {
-          return stored;
+          return { ...stored, items: stored.items.map(applyReviewedNewsSummary) };
         }
       }
     } catch {
@@ -790,6 +793,11 @@ export async function fetchSourceDetail(item: LocalNewsItem) {
 
 const loadLocalNewsItem = async (id: string): Promise<LocalNewsDetail | undefined> => {
   if (!/^[a-z0-9-]{1,120}$/i.test(id)) return undefined;
+
+  // This reviewed story remains available even after it leaves the rolling
+  // source feed. Its original publisher and source URL stay attached.
+  const reviewed = getReviewedNewsFallback(id);
+  if (reviewed) return reviewed;
 
   if (process.env.NEWS_DATABASE_ENABLED !== 'false') {
     try {
