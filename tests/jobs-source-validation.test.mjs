@@ -30,6 +30,28 @@ test('Forasna parses actual location and publication date',()=>{
  assert.equal(readForasna(card('القاهرة'),now).length,0);
  assert.equal(readForasna(card('سوهاج','2026-09-01'),now).length,0);
 });
+test('short board titles retain their role and cannot revive an existing vacancy', () => {
+  const offer = read({ title: 'سائق' });
+  assert.equal(offer.title, 'مطلوب سائق');
+  assert.equal(read({ title: 'محاسب' }).title, 'محاسب');
+  for (const title of ['', 'AB', '---', '1234']) assert.equal(read({ title }), null);
+  const previous = { ...offer, source_url: 'https://example.com/jobs/older', title: 'سائق' };
+  assert.deepEqual(dedupeJobs([offer], [previous]), []);
+  const [short] = readForasna(card('العسيرات - سوهاج').replace('محاسب محلي', 'فني'), now);
+  assert.equal(short.title, 'مطلوب فني');
+  assert.match(short.description, /^فرصة فني في/);
+});
+test('description length is measured after redaction and follows PostgreSQL character counts', () => {
+  assert.match(read({ description: 'دوام كامل' }).description, /^دوام كامل\. راجع الإعلان الأصلي/);
+  assert.match(read({ description: '' }).description, /^فرصة عمل لدى شركة محلية\./);
+  const exact = 'أ'.repeat(19) + '📌';
+  assert.equal(read({ description: exact }).description, exact);
+  assert.match(read({ description: exact.slice(1) }).description, /راجع الإعلان الأصلي/);
+  const expanded = read({ description: 'a@b.co '.repeat(100) }).description;
+  assert.ok(!expanded.includes('@'));
+  assert.equal(Array.from(expanded).length, 2000);
+  assert.ok(expanded.endsWith('…'));
+});
 const job={title:'محاسب',organization:'شركة محلية',village:'العسيرات',published_at:'2026-10-02T00:00:00Z',source_url:'https://forasna.com/job/p/old-name-123'};
 test('renamed job links cannot duplicate or revive existing moderated records',()=>{
  assert.equal(dedupeJobs([{...job,source_url:'https://forasna.com/job/p/new-name-123'}],[job]).length,0);

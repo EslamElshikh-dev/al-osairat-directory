@@ -1,4 +1,5 @@
 import { placeFor } from './places.ts';
+import { boardTitle } from './vacancy.ts';
 
 export const FORASNA_LISTS = ['العسيرات', 'سوهاج'].map((place) =>
   `https://forasna.com/a/${encodeURIComponent(`وظائف-${place}`)}`);
@@ -16,18 +17,19 @@ export function readForasna(html: string, now = Date.now()) {
     const job = /<h2 class="job-title"[^>]*>[\s\S]*?<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i.exec(card);
     const url = job?.[1]?.replaceAll('&amp;', '&');
     if (!url || !/^https:\/\/forasna\.com\/job\/p\/[\w%\-]+-\d+$/i.test(url)) return [];
-    const title = clean(job![2], 140);
+    const role = clean(job![2], 140);
+    const title = boardTitle(role);
     const company = clean(/<span class="company-name"[^>]*>[\s\S]*?<a\b[^>]*>([\s\S]*?)<\/a>/i.exec(card)?.[1] || '', 120);
     const location = clean(/<span class="location location-desktop"[^>]*>[\s\S]*?<span>([^<]+)<\/span>/i.exec(card)?.[1] || '', 120);
     const posted = new Date(/<time\b[^>]*datetime="([^"]+)"/i.exec(card)?.[1] || '');
     const age = now - posted.getTime();
-    if (title.length < 3 || !Number.isFinite(age) || age < -4 * 3_600_000 || age > FRESH_MS) return [];
+    if (!title || !Number.isFinite(age) || age < -4 * 3_600_000 || age > FRESH_MS) return [];
     const village = placeFor(location);
     if (!village) return [];
     const publishedAt = new Date(Math.min(posted.getTime(), now));
     return [{ kind: 'offer', origin: 'external', status: 'approved', title,
       organization: company || 'جهة التوظيف في المصدر', village, field: 'وظائف محافظة سوهاج',
-      description: `فرصة ${title} في ${location} منشورة على فرصنا. راجع الإعلان الأصلي لمعرفة الشروط وطريقة التقديم والتأكد من استمرار التوظيف.`,
+      description: `فرصة ${role} في ${location} منشورة على فرصنا. راجع الإعلان الأصلي لمعرفة الشروط وطريقة التقديم والتأكد من استمرار التوظيف.`,
       contact_kind: 'link', contact_value: url, source_name: 'فرصنا', source_url: url,
  published_at: publishedAt.toISOString(),
       expires_at: new Date(publishedAt.getTime() + FRESH_MS).toISOString() }];

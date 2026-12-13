@@ -1,3 +1,13 @@
+// Dedicated job boards use short role names such as "فني" or "سائق".
+// Count Unicode characters as PostgreSQL does. The existing job identity
+// comparison strips "مطلوب", so a longer version still matches this listing.
+export function boardTitle(title: string) {
+  const length = Array.from(title).length;
+  if (length < 3) return '';
+  if (length >= 5) return title;
+  return /\p{L}/u.test(title) ? `مطلوب ${title}` : '';
+}
+
 // Structured board titles often contain just a profession. Reviewed resident
 // submissions and job seekers do not go through the RSS headline check.
 export function isPublicJob(job: { origin: string; kind: string; field: string; title: string }) {
