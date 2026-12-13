@@ -4,6 +4,7 @@ import { siteConfig } from '@/lib/site';
 
 type SearchState = {
   q?: string;
+  contact?: string;
   query?: string;
   village?: string;
   page?: string | number;
@@ -31,7 +32,7 @@ export function isFilteredDirectoryState(state: SearchState) {
   const query = String(state.q || state.query || '').trim();
   const village = String(state.village || '').trim();
   const page = Math.max(1, Number(state.page || 1) || 1);
-  return Boolean(query || (village && village !== 'all') || page > 1);
+  return Boolean(query || state.contact || (village && village !== 'all') || page > 1);
 }
 
 export function isFallbackScope(name?: string) {

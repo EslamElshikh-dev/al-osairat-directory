@@ -1,3 +1,4 @@
+import { isPublicJob } from '@/supabase/functions/osairat-jobs/vacancy';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '@/lib/auth/supabase-rest';
 
 export type LocalJob = {
@@ -34,7 +35,8 @@ export async function getLocalJobs(): Promise<{ jobs: LocalJob[]; available: boo
       signal: AbortSignal.timeout(8000),
     });
     if (!response.ok) throw new Error('JOBS_UNAVAILABLE');
-    return { jobs: await response.json() as LocalJob[], available: true };
+    const rows = await response.json() as LocalJob[];
+    return { jobs: rows.filter(isPublicJob), available: true };
   } catch {
     return { jobs: [], available: false };
   }

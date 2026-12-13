@@ -9,7 +9,7 @@ import { buildPageMetadata } from '@/lib/metadata';
 import { getPublicDirectoryListings } from '@/lib/public-directory';
 import { isVillageCategoryLandingEligible, villageCategoryLandingPath, villageForListing } from '@/lib/programmatic-seo';
 import { isFallbackScope, isListingIndexable, villagePathByName } from '@/lib/seo-growth';
-import { googleMapsHref, normalizeRouteSlug, phoneHref, siteConfig, sourceDescription, sourceLabel, verificationStatusLabel, whatsappHref } from '@/lib/site';
+import { googleMapsHref, hasListingMap, normalizeRouteSlug, phoneHref, siteConfig, sourceDescription, sourceLabel, verificationStatusLabel, whatsappHref } from '@/lib/site';
 import { ContactIcon } from '@/components/contact-icon';
 import { ListingCard } from '@/components/listing-card';
 import { FavoriteButton } from '@/components/favorite-button';
@@ -95,6 +95,7 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
   const phone = phoneHref(listing.phone);
   const whatsapp = whatsappHref(listing);
   const maps = googleMapsHref(listing);
+  const hasMap = hasListingMap(listing);
   const lastUpdated = formatListingDate(listing.lastUpdatedAt);
   const dataSourceLabel = sourceLabel(listing);
   const verificationLabel = verificationStatusLabel(listing);
@@ -120,7 +121,7 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
     name: listing.title,
     description: listing.description || listing.subCategory || category.description,
     mainEntityOfPage: `${siteConfig.url}/listing/${listing.slug}`,
-    ...(listing.phone && listing.phone !== '0' ? { telephone: listing.phone } : {}),
+    ...(phone ? { telephone: listing.phone } : {}),
     address: {
       '@type': 'PostalAddress',
       streetAddress: listing.location,
@@ -139,7 +140,7 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
     url: `${siteConfig.url}/listing/${listing.slug}`,
     ...(listing.websiteUrl ? { sameAs: [listing.websiteUrl] } : {}),
     ...(listing.lastUpdatedAt ? { dateModified: listing.lastUpdatedAt } : {}),
-    ...((listing.googlePlaceId || listing.googleMapsUrl) ? { hasMap: maps } : {}),
+    ...(hasMap ? { hasMap: maps } : {}),
   };
 
   const breadcrumbTrail = [
@@ -192,11 +193,11 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
               {listing.websiteUrl ? <a className="button button--outline-light" href={listing.websiteUrl} target="_blank" rel="noopener noreferrer">الموقع الإلكتروني</a> : null}
               {phone && <a className="button button--light" href={phone}><ContactIcon kind="call" animate /><span>اتصال مباشر</span></a>}
               {whatsapp && <a className="button button--outline-light" href={whatsapp} target="_blank" rel="noreferrer"><ContactIcon kind="whatsapp" animate /><span>واتساب</span></a>}
-              <a className="button button--outline-light" href={maps} target="_blank" rel="noreferrer"><ContactIcon kind="map" animate /><span>فتح في الخرائط</span></a>
+              <a className="button button--outline-light" href={maps} target="_blank" rel="noreferrer"><ContactIcon kind="map" animate /><span>{hasMap ? 'فتح في الخرائط' : 'بحث بالعنوان'}</span></a>
             </div>
             <div className={styles.beforeVisit}>
               <span aria-hidden="true"><ContactIcon kind={phone ? 'call' : 'map'} compact /></span>
-              <div><strong>قبل ما تتحرك</strong><p>{phone ? 'اتصل للاستفسار عن المواعيد والخدمة قبل الزيارة.' : 'راجع العنوان ومرجع المكان قبل الزيارة.'}</p></div>
+              <div><strong>قبل ما تتحرك</strong><p>{phone ? 'اتصل للاستفسار عن المواعيد والخدمة قبل الزيارة.' : hasMap ? 'راجع موقع النشاط على الخريطة قبل الزيارة.' : 'البحث بالعنوان تقريبي. تأكد من المكان قبل الزيارة.'}</p></div>
             </div>
           </div>
 
@@ -205,7 +206,7 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
               <Image unoptimized={coverImage.src.startsWith('/api/')} src={coverImage.src} alt={coverImage.alt} fill priority sizes="(max-width: 1000px) 90vw, 480px" />
               <span className="directory-media__shade" aria-hidden="true" />
               <span className="directory-media__label">{coverImage.label}</span>
-              {(listing.googlePlaceId || listing.googleMapsUrl) && (
+              {hasMap && (
                 <a className="detail-hero__media-source" href={maps} target="_blank" rel="noreferrer">
                   صور ومعلومات المكان على خرائط Google
                 </a>
@@ -270,7 +271,7 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
           <div className="detail-grid">
             <div><span>القسم</span><strong>{category.label}</strong></div>
             <div><span>{fallbackScope ? 'النطاق' : 'القرية / النطاق'}</span><strong>{listing.village}</strong></div>
-            {listing.phone && listing.phone !== '0' && <div><span>الهاتف</span><strong dir="ltr">{listing.phone}</strong></div>}
+            {phone && <div><span>الهاتف</span><strong dir="ltr">{listing.phone}</strong></div>}
             {listing.hours && <div><span>مواعيد العمل</span><strong>{listing.hours}</strong></div>}
             {listing.deliveryAvailable && <div><span>التوصيل</span><strong>متاح بحسب المصدر</strong></div>}
             {listing.googleMapsPlusCode && <div><span>Plus Code</span><strong dir="ltr">{listing.googleMapsPlusCode}</strong></div>}
@@ -291,7 +292,7 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
               <Link className="button button--soft" href="/account#my-businesses">تعديل نشاط تملكه</Link>
               <Link className="button button--ghost" href="/account#business-submissions">أضف نشاطك</Link>
             </div>
-            <ListingReport listingId={listing.id} listingTitle={listing.title} />
+            <ListingReport listingId={listing.id} listingTitle={listing.title} missingPhone={!phone} missingMap={!hasMap} />
           </div>
 
           <section className="living-timeline" aria-labelledby="living-timeline-title">
@@ -311,7 +312,7 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
                   <div><small>آخر مراجعة موثقة</small><strong>{livingUpdatedLabel}</strong><p>{freshness.detail}</p></div>
                 </li>
               ) : null}
-              {(listing.googlePlaceId || listing.googleMapsUrl) ? (
+              {hasMap ? (
                 <li className="is-map">
                   <span aria-hidden="true">03</span>
                   <div><small>مرجع المكان</small><strong>موقع مرتبط بخرائط Google</strong><p>يمكن فتح المرجع الخارجي للتحقق من المكان والمعلومات المتاحة هناك.</p></div>

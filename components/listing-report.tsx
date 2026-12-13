@@ -16,9 +16,9 @@ const reportOptions: Array<{ value: ReportType; label: string }> = [
   { value: 'other', label: 'مشكلة أخرى' },
 ];
 
-export function ListingReport({ listingId, listingTitle }: { listingId: string; listingTitle: string }) {
+export function ListingReport({ listingId, listingTitle, missingPhone, missingMap }: { listingId: string; listingTitle: string; missingPhone: boolean; missingMap: boolean }) {
   const [open, setOpen] = useState(false);
-  const [reportType, setReportType] = useState<ReportType>('wrong_info');
+  const [reportType, setReportType] = useState<ReportType>(missingPhone ? 'phone' : missingMap ? 'location' : 'wrong_info');
   const [details, setDetails] = useState('');
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
@@ -70,8 +70,8 @@ export function ListingReport({ listingId, listingTitle }: { listingId: string; 
       >
         <span aria-hidden="true">!</span>
         <span>
-          <strong>وجدت معلومة غير صحيحة؟</strong>
-          <small>أرسل بلاغًا لمراجعة بيانات هذا النشاط</small>
+          <strong>{missingPhone ? 'تعرف رقم النشاط؟' : missingMap ? 'تعرف موقع النشاط على الخريطة؟' : 'وجدت معلومة غير صحيحة؟'}</strong>
+          <small>اقترح إضافة أو تصحيحًا للمراجعة</small>
         </span>
         <b aria-hidden="true">{open ? '−' : '+'}</b>
       </button>
@@ -79,8 +79,8 @@ export function ListingReport({ listingId, listingTitle }: { listingId: string; 
       {open && (
         <form className="listing-report__panel" onSubmit={submit}>
           <div className="listing-report__intro">
-            <strong>الإبلاغ عن خطأ في «{listingTitle}»</strong>
-            <p>البلاغ يدخل للمراجعة أولًا ولا يعدّل السجل تلقائيًا. اكتب المعلومة الصحيحة أو سبب البلاغ بأكبر قدر ممكن من الوضوح.</p>
+            <strong>تصحيح بيانات «{listingTitle}»</strong>
+            <p>اكتب البيانات العامة للنشاط ومصدرها. بنراجع اقتراحك قبل النشر، وإرسال الطلب يحتاج تسجيل الدخول.</p>
           </div>
 
           <label>
