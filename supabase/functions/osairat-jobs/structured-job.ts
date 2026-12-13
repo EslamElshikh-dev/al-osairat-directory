@@ -1,4 +1,5 @@
 import { placeFor } from './places.ts';
+import { boardTitle } from './vacancy.ts';
 
 type JsonObject = Record<string, unknown>;
 const object = (value: unknown): JsonObject => value && typeof value === 'object' && !Array.isArray(value) ? value as JsonObject : {};
@@ -78,18 +79,28 @@ export function readStructuredJob(html: string, url: string, source: { name: str
     const country = cleanJobText(typeof address.addressCountry === 'object' ? object(address.addressCountry).name : address.addressCountry, 80);
     return country && !/^(?:EG|Egypt|مصر)$/i.test(country);
   })) return null;
-  const title = cleanJobText(post.title, 140);
-  if (title.length < 3) return null;
+  const title = boardTitle(cleanJobText(post.title, 140));
+  if (!title) return null;
   const details = cleanJobText(post.description, 3500);
   const locationText = regions.join(' ');
   const village = placeFor(locationText);
   if (!village) return null;
   const organization = cleanJobText(object(post.hiringOrganization).name, 120).replace(/^Confidential$/i, 'جهة التوظيف في المصدر') || 'جهة التوظيف في المصدر';
-  const description = details.slice(0, 750).replace(/(?:\+?20|0020)?\s*01[0125](?:[\s-]?\d){8}/g, 'رقم التواصل في الإعلان الأصلي')
+  const excerpt = Array.from(details).slice(0, 750).join('').replace(/(?:\+?20|0020)?\s*01[0125](?:[\s-]?\d){8}/g, 'رقم التواصل في الإعلان الأصلي')
     .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, 'البريد في الإعلان الأصلي');
+  // Redaction can expand the excerpt. Keep the final text within the database
+  // bounds and retain any short description provided by the source.
+  const chars = Array.from(excerpt);
+  let description = excerpt;
+  if (chars.length < 20) {
+    const summary = excerpt || `فرصة عمل لدى ${organization}`;
+    description = `${summary}${/[.!؟…]$/u.test(summary) ? '' : '.'} راجع الإعلان الأصلي للشروط وطريقة التقديم.`;
+  } else if (chars.length > 2000) {
+    description = chars.slice(0, 1999).join('') + '…';
+  }
   const publishedAt = new Date(Math.min(posted, now)).toISOString();
   return { kind: 'offer', origin: 'external', status: 'approved', title, organization, village,
-    field: 'وظائف محافظة سوهاج', description: description || `فرصة عمل لدى ${organization}. راجع الإعلان الأصلي للشروط وطريقة التقديم.`,
+    field: 'وظائف محافظة سوهاج', description,
     contact_kind: 'link', contact_value: url, source_name: source.name, source_url: url,
     published_at: publishedAt, expires_at: new Date(expires).toISOString() };
 }
