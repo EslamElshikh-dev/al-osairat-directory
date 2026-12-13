@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import ts from 'typescript';
+import * as businessValidation from '../lib/business-submission-validation.ts';
 import { sandNavigationHref, isSandContextResetCommand } from '../lib/sand/navigation.ts';
 
 const source = await readFile(new URL('../components/sand-assistant.tsx', import.meta.url), 'utf8');
@@ -41,6 +42,7 @@ function client() {
       if (name === 'react') return react;
       if (name === 'react/jsx-runtime') return { jsx: element, jsxs: element };
       if (name === 'next/navigation') return { usePathname: () => '/sand', useRouter: () => ({ push: (path) => paths.push(path) }) };
+      if (name === '@/lib/business-submission-validation') return businessValidation;
       if (name === '@/lib/sand/navigation') return { sandNavigationHref, isSandContextResetCommand };
       if (name === 'next/link' || name === '@/components/site-image') return { default: name };
       throw new Error('Unexpected component import: ' + name);

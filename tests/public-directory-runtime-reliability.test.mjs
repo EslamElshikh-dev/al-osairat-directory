@@ -31,11 +31,11 @@ test('Sand result cards safely expose useful contact actions', async () => {
   ]);
 
   assert.match(component, /function safeWhatsAppHref/);
-  assert.match(component, /function safeGoogleMapsHref/);
-  assert.match(component, />واتساب<\/a>/);
-  assert.match(component, />الخريطة<\/a>/);
+  assert.match(component, /normalizeGoogleMapsUrl\(result\.googleMapsUrl\)/);
+  assert.match(component, /result\.suggestedWhatsApp \? 'جرّب واتساب' : 'واتساب'/);
+  assert.match(component, /result\.mapIsSearch \? 'بحث على الخريطة' : 'الخريطة'/);
   assert.match(component, /rel="noopener noreferrer"/);
   assert.match(css, /\.sand-result__actions\s*\{[\s\S]*?flex-wrap:\s*wrap/);
-  assert.match(grounding, /googleMapsUrl: cleanGroundingValue\(listing\.googleMapsUrl/);
+  assert.match(grounding, /normalizeGoogleMapsUrl\(pinned \? googleMapsHref\(listing\) : listing\.googleMapsUrl\)/);
   assert.match(types, /googleMapsUrl\?: string/);
 });
