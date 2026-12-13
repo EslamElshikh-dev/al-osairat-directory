@@ -1,7 +1,7 @@
 import { isVacancyHeadline } from './vacancy.ts';
 import { placeFor, LOCALITIES, norm } from './places.ts';
 import { scanVerifiedSources } from './verified-sources.ts';
-import { dedupeJobs } from './job-dedupe.ts';
+import { saveJobBatch } from './save-batch.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 // Only public feeds and indexed results qualify. Preserve the original link and
@@ -125,14 +125,24 @@ Deno.serve(async (request) => {
     .gte('published_at',new Date(Date.now()-31*86_400_000).toISOString()).order('published_at',{ascending:false}).limit(1000);
   if (readError) return reply({ok:false,error:'deduplication_unavailable'},503);
   // Keep rejected/closed adverts in the identity set so a renamed URL cannot revive them.
-  const jobs = dedupeJobs(scans.flatMap(item=>item.jobs), recent || []);
-  const { data: saved, error: saveError } = jobs.length
-    ? await db.from('osairat_jobs').upsert(jobs, { onConflict: 'source_url', ignoreDuplicates: true }).select('id')
-    : { data: [], error: null };
+  const candidates = scans.flatMap(item => item.jobs);
+  const result = await saveJobBatch(candidates, recent || [], rows =>
+    db.from('osairat_jobs').upsert(rows, { onConflict: 'source_url', ignoreDuplicates: true }).select('id')
+  );
   const successes = scans.filter((item) => item.ok).length;
-  await db.from('osairat_job_feed_state').update({
-    last_checked_at: checkedAt.toISOString(), successful_feeds: successes, latest_added: saveError ? 0 : saved?.length || 0,
+  const summary = { ...result, successfulFeeds: successes, candidates: candidates.length };
+  // Log counts only. Never log application URLs, response bodies or credentials.
+  if (!result.ok) {
+    console.error('osairat-jobs save_failed', summary);
+    return reply({ ...summary, error: 'save_failed' }, 503);
+  }
+  const { error: stateError } = await db.from('osairat_job_feed_state').update({
+    last_checked_at: checkedAt.toISOString(), successful_feeds: successes, latest_added: result.added,
   }).eq('id', 1);
-  if (saveError) return reply({ ok: false, error: 'save_failed' }, 503);
-  return reply({ ok: true, successfulFeeds: successes, added: saved?.length || 0 });
+  if (stateError) {
+    console.error('osairat-jobs state_failed', summary);
+    return reply({ ...summary, ok: false, error: 'state_unavailable' }, 503);
+  }
+  console.info('osairat-jobs completed', summary);
+  return reply(summary);
 });
