@@ -1,6 +1,7 @@
 import type { DirectoryCategory, DirectoryListing } from '../types';
 import { mergeDirectoryListings } from '../directory-query';
 import { categories, villages } from './base';
+import { withReviewedMap } from './reviewed-maps';
 import { doctors } from './doctors';
 import { pharmacies } from './pharmacies';
 import { shops } from './shops';
@@ -111,7 +112,7 @@ const rawListings: DirectoryListing[] = [
 // Scan batches can include records already present in an earlier batch.
 // Use the same latest-record precedence as the public directory before exposing
 // counts, static routes, and search snapshots.
-export const listings: DirectoryListing[] = mergeDirectoryListings(rawListings);
+export const listings: DirectoryListing[] = mergeDirectoryListings(rawListings).map(withReviewedMap);
 
 export const categoryById = Object.fromEntries(
   categories.map((category) => [category.id, category]),
