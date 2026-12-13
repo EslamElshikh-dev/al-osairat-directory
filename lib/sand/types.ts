@@ -17,6 +17,8 @@ export type SandResult = {
   phone?: string;
   whatsapp?: string;
   googleMapsUrl?: string;
+  mapIsSearch?: boolean;
+  suggestedWhatsApp?: boolean;
   hours?: string;
   href: string;
   sourceLabel: string;

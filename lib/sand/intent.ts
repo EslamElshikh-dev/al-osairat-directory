@@ -33,6 +33,7 @@ export type SandRoutePlan = {
   categoryLabel?: string;
   village?: string;
   query: string;
+  contact?: 'call' | 'whatsapp' | 'map';
   confidence: number;
   clarification?: SandClarification;
   resolvedFromHistory: boolean;
@@ -367,10 +368,30 @@ function tokenBelongsToPhrases(token: string, phrases: string[]) {
   );
 }
 
+// Only strip contact requests at the start of the service phrase. Keep
+// numbers in names and words such as «موبايل» in device repair searches.
+function contactRequest(input: string) {
+  const words = input.split(' ');
+  let start = 0;
+  while (start < words.length && (isNoiseToken(words[start]) || words[start] === 'هاتلي')) start++;
+  const phrase = words.slice(start).join(' ');
+  const match = /^(?:ال)?(?:(?:رقم )?(واتساب|واتس اب|واتس)|(عنوان|خريطه|لوكيشن|موقع)|(رقم(?: التليفون| تليفون| الهاتف| هاتف| الموبايل| موبايل)?|ارقام|تليفون|تلفون|هاتف))(?= |$)/u.exec(phrase);
+  if (!match || /^ \d/.test(phrase.slice(match[0].length))) return { text: input };
+  const contact: SandRoutePlan['contact'] = match[1] ? 'whatsapp' : match[2] ? 'map' : 'call';
+  words.splice(start, match[0].split(' ').length);
+  return { text: words.filter(token => token !== 'هاتلي').join(' '), contact };
+}
+
 function singleMessagePlan(message: string, villages: VillageLike[]) {
-  const normalized = normalizeSandIntent(message);
+  const original = normalizeSandIntent(message);
+  const { text, contact } = contactRequest(original);
+  const normalized = text.replace(/(^| )(?:ال)?وحده (?:ال)?صحه(?= |$)/g, '$1الوحده الصحيه');
   const categoryMatch = detectCategory(normalized);
-  const villageMatch = detectVillage(normalized, villages);
+  // «نجار» is a service, not a misspelling of the hamlet «نوار».
+  const locationText = normalized.split(' ').filter(token => !categoryMatch?.intent.aliases.some(
+    alias => tokenVariants(token).includes(normalizeSandIntent(alias.value)),
+  )).join(' ');
+  const villageMatch = detectVillage(locationText, villages);
   const matchedCategoryAliases = categoryMatch
     ? categoryMatch.intent.aliases
       .filter((alias) => phraseScore(normalized, alias.value) >= 68)
@@ -390,13 +411,23 @@ function singleMessagePlan(message: string, villages: VillageLike[]) {
   const residual = normalized
     .split(' ')
     .filter(Boolean)
-    .filter((token) => !isNoiseToken(token))
+    // «العسيرات» normally scopes the whole directory, but can identify a branch.
+    .filter((token, index, tokens) => !isNoiseToken(token) || (token === 'العسيرات' && tokens[index - 1] === 'فرع'))
     .filter((token) => !tokenBelongsToPhrases(token, matchedCategoryAliases))
     .filter((token) => !tokenBelongsToPhrases(token, villagePhrases));
 
-  const query = (residual.join(' ') || categoryMatch?.alias.query || '').slice(0, 100);
+  // A named hamlet selects a branch inside its parent village. Don't
+  // discard it along with the village filter or guess one from a fuzzy hit.
+  const hamlet = villageMatch && villageMatch.phrase !== villageMatch.name
+    ? normalizeSandIntent(villageMatch.phrase) : '';
+  const keepHamlet = hamlet && ` ${normalized} `.includes(` ${hamlet} `);
+  const name = residual.filter(token => !keepHamlet || token !== 'نجع').join(' ');
+  const genericWorkshop = categoryMatch?.intent.id === 'crafts' && /^(?:ال)?ورشه$/.test(name);
+  const focus = (genericWorkshop ? '' : name) || categoryMatch?.alias.query || '';
+  const query = [focus, keepHamlet && (focus || categoryMatch) ? hamlet : ''].filter(Boolean).join(' ').slice(0, 100);
   return {
-    normalized,
+    normalized: original,
+    contact,
     category: categoryMatch?.intent.id,
     categoryLabel: categoryMatch?.intent.label,
     categoryScore: categoryMatch?.score || 0,
@@ -476,6 +507,7 @@ export function planSandRequest(
     categoryLabel,
     village,
     query,
+    ...(current.contact ? { contact: current.contact } : {}),
     confidence: Number(confidence.toFixed(2)),
     clarification,
     resolvedFromHistory,

@@ -1,6 +1,7 @@
 'use client';
 
 import Image from '@/components/site-image';
+import { isValidEgyptianMobile, normalizeEgyptianPhone, normalizeGoogleMapsUrl } from '@/lib/business-submission-validation';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -63,27 +64,8 @@ function safePhoneHref(phone?: string) {
 }
 
 function safeWhatsAppHref(phone?: string) {
-  if (!phone) return '';
-  let value = phone.replace(/\D/g, '');
-  if (/^01\d{9}$/.test(value)) value = `20${value.slice(1)}`;
-  if (!/^\d{8,15}$/.test(value)) return '';
-  return `https://wa.me/${value}`;
-}
-
-function safeGoogleMapsHref(value?: string) {
-  if (!value) return '';
-  try {
-    const url = new URL(value);
-    const host = url.hostname.toLowerCase();
-    const allowed = host === 'maps.google.com'
-      || host === 'www.google.com'
-      || host === 'google.com'
-      || host === 'maps.app.goo.gl'
-      || host.endsWith('.google.com');
-    return url.protocol === 'https:' && allowed ? url.toString() : '';
-  } catch {
-    return '';
-  }
+  const value = normalizeEgyptianPhone(phone);
+  return isValidEgyptianMobile(value) ? `https://wa.me/20${value.slice(1)}` : '';
 }
 
 function formatSandDate(value?: string) {
@@ -100,8 +82,8 @@ function formatSandDate(value?: string) {
 function ResultCard({ result, onNavigate }: { result: SandResult; onNavigate: () => void }) {
   const href = result.href.startsWith('/listing/') ? result.href : '/directory';
   const phone = safePhoneHref(result.phone);
-  const whatsapp = safeWhatsAppHref(result.whatsapp);
-  const maps = safeGoogleMapsHref(result.googleMapsUrl);
+  const whatsapp = safeWhatsAppHref(result.suggestedWhatsApp ? result.phone : result.whatsapp);
+  const maps = normalizeGoogleMapsUrl(result.googleMapsUrl);
   const lastUpdated = formatSandDate(result.lastUpdatedAt);
 
   return (
@@ -117,8 +99,8 @@ function ResultCard({ result, onNavigate }: { result: SandResult; onNavigate: ()
       <div className="sand-result__actions">
         <Link href={href} onClick={onNavigate}>التفاصيل</Link>
         {phone ? <a href={phone}>اتصال</a> : null}
-        {whatsapp ? <a href={whatsapp} target="_blank" rel="noopener noreferrer">واتساب</a> : null}
-        {maps ? <a href={maps} target="_blank" rel="noopener noreferrer">الخريطة</a> : null}
+        {whatsapp ? <a href={whatsapp} target="_blank" rel="noopener noreferrer">{result.suggestedWhatsApp ? 'جرّب واتساب' : 'واتساب'}</a> : null}
+        {maps ? <a href={maps} target="_blank" rel="noopener noreferrer">{result.mapIsSearch ? 'بحث على الخريطة' : 'الخريطة'}</a> : null}
       </div>
     </article>
   );
