@@ -1,4 +1,4 @@
-type JobIdentity = { source_url: string | null; title: string; organization: string | null; village: string; published_at: string; description?: string };
+export type JobIdentity = { source_url: string | null; title: string; organization: string | null; village: string; published_at: string; description?: string };
 
 const normalize = (value: string) => value.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/[\u064b-\u065f\u0670]/g, '')
   .replace(/[^\p{L}\p{N}]+/gu, ' ').replace(/\s+/g, ' ').trim();
