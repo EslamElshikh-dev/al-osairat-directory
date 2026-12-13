@@ -1,5 +1,5 @@
 import type { DirectoryListing } from './data';
-import { normalizeEgyptianPhone, isValidEgyptianMobile } from './business-submission-validation';
+import { normalizeEgyptianPhone, isValidEgyptianMobile, normalizeGoogleMapsUrl } from './business-submission-validation';
 
 export const siteConfig = {
   name: 'دليل وموسوعة العسيرات',
@@ -52,8 +52,9 @@ export function normalizeRouteSlug(value: string) {
 }
 
 export function phoneHref(phone?: string) {
-  if (!phone || phone === '0') return undefined;
-  return `tel:${phone.replace(/[^\d+]/g, '')}`;
+  if (!phone) return undefined;
+  const value = phone.replace(/[٠-٩۰-۹]/g, digit => String(digit.charCodeAt(0) & 15)).replace(/[\s().-]/g, '');
+  return /^\+?\d{3,15}$/.test(value) ? `tel:${value}` : undefined;
 }
 
 export function whatsappHref(listing: DirectoryListing) {
@@ -65,8 +66,29 @@ export function whatsappHref(listing: DirectoryListing) {
   return `https://wa.me/20${normalized.slice(1)}`;
 }
 
+// A text-only Maps search is a useful fallback, but it is not a place link.
+export function hasListingMap(listing: DirectoryListing) {
+  return Boolean(listing.googlePlaceId) || isPlaceLink(normalizeGoogleMapsUrl(listing.googleMapsUrl));
+}
+
+function isPlaceLink(direct: string) {
+  if (!direct) return false;
+  const url = new URL(direct);
+  const { hostname, pathname, searchParams } = url;
+  if (hostname === 'maps.app.goo.gl') return pathname.length > 1;
+  if (hostname === 'goo.gl') return /^\/maps\/[^/]+/.test(pathname);
+  if (searchParams.get('query_place_id') || searchParams.get('destination_place_id')
+    || searchParams.get('cid') || searchParams.get('ftid')) return true;
+  if (/^\/maps\/(?:place|dir)\/[^/]+/i.test(pathname)) return true;
+  const position = searchParams.get('query') || searchParams.get('q') || searchParams.get('destination') || '';
+  if (/^place_id:\S+$/i.test(position)) return true;
+  const coordinates = /^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/.exec(position.trim());
+  return Boolean(coordinates && Math.abs(Number(coordinates[1])) <= 90 && Math.abs(Number(coordinates[2])) <= 180);
+}
+
 export function googleMapsHref(listing: DirectoryListing) {
-  if (listing.googleMapsUrl) return listing.googleMapsUrl;
+  const direct = normalizeGoogleMapsUrl(listing.googleMapsUrl);
+  if (direct && (!listing.googlePlaceId || isPlaceLink(direct))) return direct;
   if (listing.googlePlaceId) {
     return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(listing.title)}&query_place_id=${listing.googlePlaceId}`;
   }

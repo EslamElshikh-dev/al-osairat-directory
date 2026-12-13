@@ -62,11 +62,13 @@ export function SmartLocalCompass({
   villages,
   initialQuery = '',
   initialVillage = 'all',
+  contact = 'all',
   variant = 'hero',
 }: {
   villages: VillageOption[];
   initialQuery?: string;
   initialVillage?: string;
+  contact?: 'all' | 'call' | 'whatsapp' | 'map';
   variant?: 'hero' | 'catalog';
 }) {
   const router = useRouter();
@@ -83,6 +85,8 @@ export function SmartLocalCompass({
   const [focused, setFocused] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const normalizedQuery = query.trim();
+  const searchScope = (village !== 'all' ? `&village=${encodeURIComponent(village)}` : '')
+    + (contact !== 'all' ? `&contact=${contact}` : '');
   const canSuggest = normalizedQuery.length >= 2;
   const panelOpen = focused && canSuggest;
 
@@ -100,7 +104,7 @@ export function SmartLocalCompass({
       setError('');
 
       try {
-        const response = await fetch(`/api/site-search?q=${encodeURIComponent(normalizedQuery)}`, {
+        const response = await fetch(`/api/site-search?q=${encodeURIComponent(normalizedQuery)}${searchScope}`, {
           cache: 'no-store',
           signal: controller.signal,
         });
@@ -119,7 +123,7 @@ export function SmartLocalCompass({
     }, 180);
 
     return () => { window.clearTimeout(timer); requestRef.current?.abort(); };
-  }, [canSuggest, normalizedQuery]);
+  }, [canSuggest, normalizedQuery, searchScope]);
 
   function changeQuery(next: string) {
     if (next.trim() === normalizedQuery) {
@@ -157,7 +161,7 @@ export function SmartLocalCompass({
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    if (!normalizedQuery) {
+    if (!normalizedQuery && village === 'all') {
       event.preventDefault();
       return;
     }
@@ -203,6 +207,7 @@ export function SmartLocalCompass({
       </div>
 
       <form className="smart-compass__form" action="/directory" method="get" role="search" onSubmit={handleSubmit}>
+        {contact !== 'all' && <input type="hidden" name="contact" value={contact} />}
         <div className="smart-compass__field smart-compass__query" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}>
           <label htmlFor={`${listId}-query`}>الخدمة أو المكان</label>
           <div className="smart-compass__input-row">
@@ -253,7 +258,7 @@ export function SmartLocalCompass({
                 ))}
               </div>
               {!loading && (
-                <Link prefetch={false} href={`/directory?q=${encodeURIComponent(normalizedQuery)}${village !== 'all' ? `&village=${encodeURIComponent(village)}` : ''}`}>
+                <Link prefetch={false} href={`/directory?q=${encodeURIComponent(normalizedQuery)}${searchScope}#reach-options`}>
                   عرض كل النتائج لـ «{normalizedQuery}» <b aria-hidden="true">←</b>
                 </Link>
               )}
@@ -269,7 +274,7 @@ export function SmartLocalCompass({
           </select>
         </label>
 
-        <button className="smart-compass__submit" type="submit" disabled={!normalizedQuery}>
+        <button className="smart-compass__submit" type="submit" disabled={!normalizedQuery && village === 'all'}>
           <span>دوّر الآن</span>
           <b aria-hidden="true">←</b>
         </button>

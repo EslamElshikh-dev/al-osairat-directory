@@ -1,7 +1,7 @@
 import { isFamilyQuery } from '@/lib/family-search';
 import Link from 'next/link';
 import { categories, villages, type DirectoryCategory } from '@/lib/data';
-import { canonicalizeDirectoryQuery, createDirectoryHref, type DirectoryQueryResult } from '@/lib/directory-query';
+import { contactOptions, canonicalizeDirectoryQuery, createDirectoryHref, type DirectoryQueryResult } from '@/lib/directory-query';
 import { inferCategory } from '@/lib/directory-demand-intelligence';
 import {
   getTransportDestinationLabel,
@@ -9,6 +9,8 @@ import {
   transportDestinationFilters,
   transportVehicleFilters,
 } from '@/lib/transport-filters';
+import { ContactIcon } from './contact-icon';
+import reach from './directory-contact.module.css';
 import { ListingCard } from './listing-card';
 import { BrandMark } from './brand-mark';
 import { CategoryVisual } from './category-visual';
@@ -37,11 +39,12 @@ export function DirectoryExplorer({
   pathname: string;
   transportFilters?: { vehicle?: string; destination?: string };
 }) {
+  const { contact, counts } = result;
   const pages = pageNumbers(result.page, result.totalPages);
   const vehicle = transportFilters?.vehicle || 'all';
   const destination = transportFilters?.destination || 'all';
   const hasTransportFilter = category === 'transport' && (vehicle !== 'all' || destination !== 'all');
-  const hasActiveFilter = Boolean(query || village !== 'all' || category || hasTransportFilter);
+  const hasActiveFilter = Boolean(query || village !== 'all' || category || hasTransportFilter || contact !== 'all');
   const quickVillages = villages.filter((item) => item.name !== 'مركز العسيرات');
   const activeVillage = village !== 'all' ? villages.find((item) => item.name === village) : undefined;
   const matchedLocality = query ? villages.find((item) =>
@@ -74,6 +77,7 @@ export function DirectoryExplorer({
                 key={item.value}
                 className={`button ${vehicle === item.value ? 'button--primary' : 'button--ghost'}`}
                 href={createDirectoryHref(pathname, {
+                  contact,
                   query,
                   village,
                   vehicle: item.value,
@@ -94,6 +98,7 @@ export function DirectoryExplorer({
                 key={item.value}
                 className={`button ${destination === item.value ? 'button--primary' : 'button--soft'}`}
                 href={createDirectoryHref(pathname, {
+                  contact,
                   query,
                   village,
                   vehicle,
@@ -119,7 +124,7 @@ export function DirectoryExplorer({
           <span className="explorer__toolbar-mark" aria-hidden="true"><BrandMark compact /></span>
         </div>
 
-        <form className="explorer__tools" action={pathname} method="get" role="search">
+        <form key={JSON.stringify([query, village])} className="explorer__tools" action={`${pathname}#reach-options`} method="get" role="search">
           <div className="search-field">
             <span className="search-field__brand" aria-hidden="true"><BrandMark compact /></span>
             <label className="sr-only" htmlFor="directory-search">ابحث في الدليل</label>
@@ -145,13 +150,14 @@ export function DirectoryExplorer({
             </select>
           </label>
 
+          {contact !== 'all' && <input type="hidden" name="contact" value={contact} />}
           {category === 'transport' && vehicle !== 'all' && <input type="hidden" name="vehicle" value={vehicle} />}
           {category === 'transport' && destination !== 'all' && <input type="hidden" name="destination" value={destination} />}
         </form>
 
         <nav className="directory-village-rail" aria-label="اختيار سريع للقرية">
           <Link
-            href={createDirectoryHref(pathname, { query, village: 'all', vehicle, destination })}
+            href={createDirectoryHref(pathname, { query, village: 'all', vehicle, destination, contact })}
             className={village === 'all' ? 'is-active' : undefined}
             aria-current={village === 'all' ? 'page' : undefined}
           >
@@ -160,7 +166,7 @@ export function DirectoryExplorer({
           {quickVillages.map((item) => (
             <Link
               key={item.slug}
-              href={createDirectoryHref(pathname, { query, village: item.name, vehicle, destination })}
+              href={createDirectoryHref(pathname, { query, village: item.name, vehicle, destination, contact })}
               className={village === item.name ? 'is-active' : undefined}
               aria-current={village === item.name ? 'page' : undefined}
             >
@@ -180,7 +186,7 @@ export function DirectoryExplorer({
 
         <nav className="directory-category-rail" aria-label="التنقل بين تصنيفات الأنشطة">
           <Link
-            href={createDirectoryHref('/directory', { query, village })}
+            href={createDirectoryHref('/directory', { query, village, contact })}
             className={`directory-category-chip is-all${!category ? ' is-active' : ''}`}
             aria-current={!category ? 'page' : undefined}
           >
@@ -189,7 +195,7 @@ export function DirectoryExplorer({
           {categories.map((item) => (
             <Link
               key={item.id}
-              href={createDirectoryHref(`/directory/${item.id}`, { query, village })}
+              href={createDirectoryHref(`/directory/${item.id}`, { query, village, contact })}
               className={`directory-category-chip directory-category-chip--${item.id}${category === item.id ? ' is-active' : ''}`}
               aria-current={category === item.id ? 'page' : undefined}
             >
@@ -211,6 +217,28 @@ export function DirectoryExplorer({
         </div>
       </div>
 
+      <section id="reach-options" className={reach.panel} aria-label="تصفية حسب وسيلة الوصول">
+        <div className={reach.heading}>
+          <strong>عايز توصل إزاي؟</strong>
+          <Link prefetch={false} href="/account#business-submissions">+ أضف نشاطك</Link>
+        </div>
+        <nav className={reach.choices} aria-label="طرق التواصل والموقع">
+          {contactOptions.map(({ value, label }) => (
+            <Link
+              key={value}
+              aria-current={value === contact ? 'true' : undefined}
+              href={`${createDirectoryHref(pathname, { query, village, vehicle, destination, contact: value })}#reach-options`}
+              prefetch={false}
+              rel={value === 'all' ? undefined : 'nofollow'}
+            >
+              {value !== 'all' && <ContactIcon kind={value} compact />}
+              <span>{label}</span><b>{counts[value].toLocaleString('ar-EG')}</b>
+            </Link>
+          ))}
+        </nav>
+        {contact === 'whatsapp' && <small>الروابط لأرقام موبايل. تفعيل واتساب على الرقم يرجع لصاحب النشاط.</small>}
+      </section>
+
       {result.items.length ? (
         <>
           <div className="listing-grid listing-grid--discovery">
@@ -223,6 +251,7 @@ export function DirectoryExplorer({
                 <Link
                   className="button button--ghost"
                   href={createDirectoryHref(pathname, {
+                  contact,
                     query,
                     village,
                     vehicle,
@@ -243,7 +272,7 @@ export function DirectoryExplorer({
                     {showGap && <span className="pagination-gap" aria-hidden="true">…</span>}
                     <Link
                       className={`button ${page === result.page ? 'button--primary' : 'button--soft'}`}
-                      href={createDirectoryHref(pathname, { query, village, vehicle, destination, page })}
+                      href={createDirectoryHref(pathname, { query, village, vehicle, destination, contact, page })}
                       aria-current={page === result.page ? 'page' : undefined}
                     >
                       {page.toLocaleString('ar-EG')}
@@ -256,6 +285,7 @@ export function DirectoryExplorer({
                 <Link
                   className="button button--ghost"
                   href={createDirectoryHref(pathname, {
+                  contact,
                     query,
                     village,
                     vehicle,
@@ -274,11 +304,16 @@ export function DirectoryExplorer({
         <div className="empty-state empty-state--premium">
           <span className="empty-state__mark" aria-hidden="true"><BrandMark /></span>
           <strong>لا توجد نتائج مطابقة بهذه الدقة</strong>
-          <p>بدل إنهاء المسار هنا، وسّع نطاق البحث أو افتح صفحة القرية والقسم لاستكشاف البدائل المنشورة.</p>
+          <p>{counts.all ? 'فيه نتائج لبحثك بوسائل تواصل تانية.' : 'جرّب اسم أقصر أو وسّع نطاق البحث لقرى تانية.'}</p>
           <div className="detail-actions empty-state__actions">
+            {counts.all > 0 && (
+              <Link href={`${createDirectoryHref(pathname, { query, village, vehicle, destination })}#reach-options`} className="button button--primary">
+                عرض كل النتائج ({counts.all.toLocaleString('ar-EG')})
+              </Link>
+            )}
             {query && village !== 'all' && (
               <Link
-                href={createDirectoryHref(pathname, { query, village: 'all', vehicle, destination })}
+                href={createDirectoryHref(pathname, { query, village: 'all', vehicle, destination, contact })}
                 className="button button--primary"
               >
                 ابحث عن «{query}» في كل العسيرات

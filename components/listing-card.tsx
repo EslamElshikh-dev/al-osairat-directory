@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { categoryById, type DirectoryListing } from '@/lib/data';
 import { imageForListing } from '@/lib/directory-images';
 import { latestScanImageForListing } from '@/lib/latest-scan-images';
-import { googleMapsHref, phoneHref, sourceLabel, whatsappHref } from '@/lib/site';
+import { googleMapsHref, hasListingMap, phoneHref, sourceLabel, whatsappHref } from '@/lib/site';
 import { ContactIcon } from './contact-icon';
 import { BrandMark } from './brand-mark';
 import { CategoryVisual } from './category-visual';
@@ -92,7 +92,7 @@ export function ListingCard({ listing, compact = false }: { listing: DirectoryLi
           </a>
         )}
         {whatsapp && <a href={whatsapp} className="button button--soft" target="_blank" rel="noreferrer" aria-label={`واتساب ${listing.title}`}><ContactIcon kind="whatsapp" compact /><span>واتساب</span></a>}
-        {(listing.googlePlaceId || listing.googleMapsUrl) && (
+        {(hasListingMap(listing)) && (
           <a href={googleMapsHref(listing)} target="_blank" rel="noreferrer" className="button button--ghost" aria-label={`فتح موقع ${listing.title} على الخريطة`}>
             <ContactIcon kind="map" compact /><span>الخريطة</span>
           </a>

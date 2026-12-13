@@ -43,7 +43,7 @@ export function normalizeGoogleMapsUrl(value: unknown) {
 
   try {
     const url = new URL(raw);
-    if (url.protocol !== 'https:') return '';
+    if (url.protocol !== 'https:' || url.username || url.password || url.port) return '';
 
     const host = url.hostname.toLowerCase();
     const path = url.pathname.toLowerCase();

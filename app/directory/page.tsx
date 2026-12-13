@@ -6,7 +6,7 @@ import { DirectoryExplorer } from '@/components/directory-explorer';
 import { BrandMark } from '@/components/brand-mark';
 import { SmartLocalCompass } from '@/components/smart-local-compass';
 import { categories, villages } from '@/lib/data';
-import { queryDirectoryListings } from '@/lib/directory-query';
+import { queryDirectoryListings, readDirectoryParams, type DirectorySearchParams } from '@/lib/directory-query';
 import { buildPageMetadata } from '@/lib/metadata';
 import { getPublicDirectoryListings } from '@/lib/public-directory';
 import { getEligibleServiceIntents } from '@/lib/programmatic-seo';
@@ -16,24 +16,23 @@ import { getUndercoveredVillages } from '@/lib/discovery';
 const directoryTitle = 'الدليل الشامل لخدمات وأنشطة العسيرات';
 const directoryDescription = 'ابحث في دليل مركز العسيرات عن الأطباء والصيدليات والمحلات والحرفيين والمطاعم والمحامين وسائر الخدمات المحلية.';
 
-type DirectorySearchParams = { q?: string; village?: string; page?: string };
 
 export async function generateMetadata({
   searchParams,
 }: {
   searchParams: Promise<DirectorySearchParams>;
 }): Promise<Metadata> {
-  const query = await searchParams;
+  const query = readDirectoryParams(await searchParams);
   const page = Math.max(1, Number(query.page || 1) || 1);
   const searchQuery = String(query.q || '').trim();
   const village = String(query.village || '').trim();
-  const hasFilters = Boolean(searchQuery || (village && village !== 'all'));
+  const hasFilters = Boolean(query.contact || searchQuery || (village && village !== 'all'));
   const purePagination = !hasFilters && page > 1;
   if (page > 1) {
     const allListings = await getPublicDirectoryListings();
     const paginationResult = queryDirectoryListings(
       allListings,
-      { query: query.q, village: query.village, page },
+      { query: query.q, village: query.village, contact: query.contact, page },
     );
     if (page > paginationResult.totalPages) notFound();
   }
@@ -58,11 +57,12 @@ export default async function DirectoryPage({
 }: {
   searchParams: Promise<DirectorySearchParams>;
 }) {
-  const params = await searchParams;
+  const params = readDirectoryParams(await searchParams);
   const filtered = isFilteredDirectoryState(params);
   const queryOptions = {
     query: params.q,
     village: params.village,
+    contact: params.contact,
     page: Number(params.page || 1),
   };
 
@@ -94,10 +94,12 @@ export default async function DirectoryPage({
           <div className="catalog-hero__copy">
             <span className="catalog-hero__kicker"><BrandMark compact /> البحث المركزي</span>
             <h1>دليل العسيرات <em>كل اللي بتدور عليه أقرب</em></h1>
-            <p>اكتب اسم النشاط أو الخدمة أو القرية، وهتدخل مباشرة على النتائج بدل اللف بين الأقسام.</p>
+            <p>اختار قريتك ودوّر على الخدمة. تقدر تعرض الأماكن اللي لها رقم تليفون أو رابط خريطة.</p>
 
             <SmartLocalCompass
               variant="catalog"
+              key={JSON.stringify([params.q, params.village, result.contact])}
+              contact={result.contact}
               villages={coreVillages.map(({ name, slug }) => ({ name, slug }))}
               initialQuery={params.q || ''}
               initialVillage={params.village || 'all'}
@@ -134,8 +136,8 @@ export default async function DirectoryPage({
         <section className="shell discovery-balance-strip" aria-labelledby="directory-balance-title">
           <div className="discovery-balance-strip__heading">
             <span>تغطية متوازنة</span>
-            <h2 id="directory-balance-title">استكشف قرى لديها محتوى يستحق ظهورًا أكبر</h2>
-            <p>هذه ليست القرى الأعلى عددًا؛ نعرضها عمدًا لتوزيع الاكتشاف على نطاق العسيرات كاملًا بدل تركيز الزيارات في الصفحات الأكثر كثافة.</p>
+            <h2 id="directory-balance-title">خدمات في قرى تانية قريبة منك</h2>
+            <p>لو ملقتش طلبك في قريتك، شوف المتاح في القرى دي.</p>
           </div>
           <nav className="discovery-balance-strip__grid" aria-label="قرى أقل تغطية في دليل العسيرات">
             {undercoveredVillages.map(({ village, listingCount, categoryCount }) => (
@@ -154,8 +156,8 @@ export default async function DirectoryPage({
         <section className="shell seo-growth-hub seo-growth-hub--compact" aria-labelledby="directory-service-intents-title">
           <div className="seo-growth-hub__heading">
             <span>بحث حسب الخدمة</span>
-            <h2 id="directory-service-intents-title">صفحات متخصصة ببيانات كافية</h2>
-            <p>من دون إنشاء صفحة لكل عبارة بحث، نعرض فقط التخصصات التي يتوافر لها عدد كافٍ من السجلات وبيانات مكتملة.</p>
+            <h2 id="directory-service-intents-title">اختار التخصص اللي محتاجه</h2>
+            <p>شوف مقدّمي الخدمة وأماكنهم ووسائل التواصل المتاحة لكل واحد.</p>
           </div>
           <nav className="seo-growth-hub__links" aria-label="خدمات متخصصة في دليل العسيرات">
             {serviceIntents.map(({ intent, listings: matched }) => (
@@ -172,7 +174,7 @@ export default async function DirectoryPage({
         <div className="seo-growth-hub__heading">
           <span>روابط استكشاف مباشرة</span>
           <h2 id="directory-discovery-title">استكشف الدليل حسب القسم أو القرية</h2>
-          <p>صفحات ثابتة تساعد الزائر ومحركات البحث على الانتقال بين أقسام دليل العسيرات وقراه من دون الاعتماد على نتائج البحث والمرشحات.</p>
+          <p>اختار قسم عشان تقارن بين الخدمات، أو افتح صفحة قريتك عشان تشوف كل اللي فيها.</p>
         </div>
         <div className="seo-growth-hub__columns">
           <nav aria-label="أقسام دليل العسيرات">

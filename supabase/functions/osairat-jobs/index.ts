@@ -1,3 +1,4 @@
+import { isVacancyHeadline } from './vacancy.ts';
 import { placeFor, LOCALITIES, norm } from './places.ts';
 import { scanVerifiedSources } from './verified-sources.ts';
 import { dedupeJobs } from './job-dedupe.ts';
@@ -60,7 +61,7 @@ function readRss(xml: string, sourceName: string) {
     const text = norm(`${title} ${snippet}`);
     const locationEvidence = `${title} ${snippet.slice(0, 260)}`;
     if (!url || title.length < 5 || !Number.isFinite(age) || age < -86_400_000 || age > 14 * 86_400_000) return [];
-    if (!/(وظيف|توظيف|مطلوب|تعيين|فرص عمل|فرصه عمل|شاغر|انضم|\bjobs?\b|\bhiring\b|\bvacanc(?:y|ies)\b)/.test(text)) return [];
+    if (!isVacancyHeadline(title)) return [];
     if (/(دوره تدريبيه|منحه دراسيه|نتائج التقديم|نتيجه مسابقه)/.test(text)) return [];
     const village = placeFor(locationEvidence);
     if (!village) return [];

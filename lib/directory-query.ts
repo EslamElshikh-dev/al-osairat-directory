@@ -1,3 +1,4 @@
+import { hasListingMap, phoneHref, whatsappHref } from './site';
 import type { DirectoryCategory, DirectoryListing } from './types';
 
 export const DIRECTORY_PAGE_SIZE = 24;
@@ -11,7 +12,7 @@ const categorySearchTerms: Record<DirectoryCategory, string> = {
   pharmacies: 'صيدليات صيدليه دواء ادويه مستلزمات طبيه',
   shops: 'محلات متاجر متجر سوق اسواق تسوق',
   education: 'تعليم مدارس مدرسه معاهد معهد حضانات حضانه روضه',
-  crafts: 'حرفيين حرفي صنايعي خدمات فنيه صيانه سباك كهربائي نجار تشطيبات',
+  crafts: 'حرفيين حرفي صنايعي خدمات فنيه',
   restaurants: 'مطاعم مطعم اكل طعام وجبات ضيافه',
   lawyers: 'محامين محامي محاماه قانون استشارات قانونيه',
   clerics: 'ماذون ماذونين مشايخ شيخ زواج',
@@ -26,9 +27,9 @@ const categorySearchTerms: Record<DirectoryCategory, string> = {
 const synonymGroups = [
   ['دكتور', 'دكتوره', 'طبيب', 'طبيبه', 'د'],
   ['صيدليه', 'صيدليات'],
-  ['سباك', 'سباكه'],
-  ['كهربائي', 'كهرباء'],
-  ['نجار', 'نجاره'],
+  ['سباك', 'سباكه', 'السباك', 'سباكين', 'السباكه'],
+  ['كهربائي', 'كهرباء', 'كهربا', 'الكهربائي', 'الكهرباء'],
+  ['نجار', 'نجاره', 'النجار', 'النجاره', 'نجارين'],
   ['محامي', 'محام', 'محامين', 'محامون'],
   ['مطعم', 'مطاعم'],
   ['حرفي', 'حرفيين', 'حرفيون'],
@@ -41,7 +42,7 @@ const synonymGroups = [
 const synonymMap = new Map<string, string>();
 for (const group of synonymGroups) {
   const canonical = group[0];
-  for (const token of group) synonymMap.set(token, canonical);
+  for (const token of group) synonymMap.set(normalizeDirectoryText(token), canonical);
 }
 
 const displayReplacements: Array<[RegExp, string]> = [
@@ -82,7 +83,9 @@ export function canonicalizeDirectoryQuery(value: string) {
   return normalizeDirectoryText(value)
     .split(' ')
     .filter(Boolean)
-    .map((token) => synonymMap.get(token) || token)
+    .map((token) => synonymMap.get(token)
+      || (token.startsWith('و') && synonymMap.get(token.slice(1)))
+      || token)
     .join(' ');
 }
 
@@ -125,7 +128,9 @@ function meaningfulPartialMatch(candidate: string, queryToken: string) {
   if (candidate.length < MIN_PARTIAL_TOKEN_LENGTH || queryToken.length < MIN_PARTIAL_TOKEN_LENGTH) {
     return false;
   }
-  return candidate.includes(queryToken) || queryToken.includes(candidate);
+  // A short word buried in a longer query is not a match. Keep common Arabic prefixes.
+  return candidate.includes(queryToken)
+    || queryToken.replace(/^(?:وال|بال|كال|لل|ال|و)/, '') === candidate;
 }
 
 function tokenMatchRatio(value: string, queryTokens: string[]) {
@@ -180,12 +185,25 @@ export function directorySearchRelevance(listing: DirectoryListing, query: strin
   );
 }
 
-function matchesSearch(listing: DirectoryListing, query: string) {
-  const normalizedQuery = canonicalizeDirectoryQuery(query);
+// A landmark in an address or a generic category must not imply a service.
+const tradeRequest = /^(?:ال)?(?:سباك|سباكين|نجار|نجارين|كهربايي)(?: |$)/;
+const categoryIntents = new Map<string, DirectoryCategory>([
+  ['صيدليه', 'pharmacies'], ['مدرسه', 'education'], ['مدارس', 'education'],
+  ['محامي', 'lawyers'], ['مطعم', 'restaurants'], ['دكتور', 'doctors'],
+]);
+
+function matchesSearch(listing: DirectoryListing, normalizedQuery: string, needsTradesperson: boolean) {
   if (!normalizedQuery) return false;
+  const intent = categoryIntents.get(normalizedQuery);
+  if (intent && listing.category !== intent) return false;
 
   const queryTokens = Array.from(new Set(normalizedQuery.split(' ').filter(Boolean)));
   if (!queryTokens.length) return false;
+  if (needsTradesperson) {
+    if (listing.category !== 'crafts') return false;
+    const services = normalizedField([listing.subCategory, listing.title, listing.description].filter(Boolean).join(' '));
+    if (!services.includes(queryTokens[0])) return false;
+  }
 
   // For compound searches such as "حضانات جزيرة أولاد حمزة", require every
   // meaningful token to be present somewhere across the listing. This prevents
@@ -208,7 +226,7 @@ function matchesSearch(listing: DirectoryListing, query: string) {
     if (tokenMatchRatio(searchableCorpus, queryTokens) < 1) return false;
   }
 
-  return directorySearchRelevance(listing, query) > 0;
+  return true;
 }
 
 function cleanDisplayText(value?: string) {
@@ -282,7 +300,34 @@ export function mergeDirectoryListings(baseListings: DirectoryListing[], extraLi
   return Array.from(byId.values());
 }
 
+export const contactOptions = [
+  { value: 'all', label: 'الكل' },
+  { value: 'call', label: 'اتصال' },
+  { value: 'whatsapp', label: 'واتساب' },
+  { value: 'map', label: 'خريطة' },
+] as const;
+
+export type DirectoryContact = typeof contactOptions[number]['value'];
+export function normalizeDirectoryContact(value?: string): DirectoryContact {
+  return contactOptions.find(option => option.value === value)?.value ?? 'all';
+}
+
+export type DirectorySearchParams = Partial<Record<
+  'q' | 'village' | 'page' | 'vehicle' | 'destination' | 'contact', string | string[]
+>>;
+
+export function readDirectoryParams(params: DirectorySearchParams) {
+  function first(value?: string | string[]) {
+    return (Array.isArray(value) ? value[0] : value)?.trim().slice(0, 100);
+  }
+  return {
+    q: first(params.q), village: first(params.village), page: first(params.page),
+    vehicle: first(params.vehicle), destination: first(params.destination), contact: first(params.contact),
+  };
+}
+
 export interface DirectoryQueryOptions {
+  contact?: string;
   category?: DirectoryCategory;
   village?: string;
   query?: string;
@@ -292,6 +337,8 @@ export interface DirectoryQueryOptions {
 }
 
 export interface DirectoryQueryResult {
+  contact: DirectoryContact;
+  counts: Record<DirectoryContact, number>;
   items: DirectoryListing[];
   total: number;
   page: number;
@@ -309,22 +356,30 @@ export function queryDirectoryListings(
   const requestedPage = Number.isFinite(options.page) ? Math.max(1, Math.trunc(options.page || 1)) : 1;
   const normalizedVillage = options.village && options.village !== 'all' ? options.village : undefined;
 
-  const filtered = allListings.filter((listing) => {
-    if (options.excludeEmergency && listing.category === 'emergency') return false;
-    if (options.category && listing.category !== options.category) return false;
-    if (normalizedVillage && listing.village !== normalizedVillage) return false;
-    if (options.query && !matchesSearch(listing, options.query)) return false;
-    return true;
-  });
-
-  if (options.query?.trim()) {
-    const query = options.query;
-    filtered.sort((a, b) => {
-      const relevance = directorySearchRelevance(b, query) - directorySearchRelevance(a, query);
-      if (relevance !== 0) return relevance;
-      return a.title.localeCompare(b.title, 'ar');
-    });
+  const contact = normalizeDirectoryContact(options.contact);
+  const counts = { all: 0, call: 0, whatsapp: 0, map: 0 };
+  const rawQuery = String(options.query || '').trim().slice(0, 100);
+  const needsTradesperson = tradeRequest.test(normalizeDirectoryText(rawQuery));
+  const query = canonicalizeDirectoryQuery(rawQuery).replace(/(^| )في(?= |$)/g, ' ').trim().replace(/ +/g, ' ');
+  const ranked: Array<{ listing: DirectoryListing; rank: number }> = [];
+  for (const listing of allListings) {
+    if (options.excludeEmergency && listing.category === 'emergency') continue;
+    if (options.category && listing.category !== options.category) continue;
+    if (normalizedVillage && listing.village !== normalizedVillage) continue;
+    if (rawQuery && !matchesSearch(listing, query, needsTradesperson)) continue;
+    const rank = query ? directorySearchRelevance(listing, query) : 0;
+    if (query && !rank) continue;
+    const available = {
+      all: true,
+      call: Boolean(phoneHref(listing.phone)),
+      whatsapp: Boolean(whatsappHref(listing)),
+      map: hasListingMap(listing),
+    };
+    for (const { value } of contactOptions) if (available[value]) counts[value]++;
+    if (available[contact]) ranked.push({ listing, rank });
   }
+  if (query) ranked.sort((a, b) => b.rank - a.rank || a.listing.title.localeCompare(b.listing.title, 'ar'));
+  const filtered = ranked.map(row => row.listing);
 
   const total = filtered.length;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -333,6 +388,8 @@ export function queryDirectoryListings(
   const items = filtered.slice(start, start + pageSize);
 
   return {
+    contact,
+    counts,
     items,
     total,
     page,
@@ -351,6 +408,7 @@ export function createDirectoryHref(
     page?: number;
     vehicle?: string;
     destination?: string;
+    contact?: DirectoryContact;
   },
 ) {
   const search = new URLSearchParams();
@@ -358,6 +416,7 @@ export function createDirectoryHref(
   if (params.village && params.village !== 'all') search.set('village', params.village);
   if (params.vehicle && params.vehicle !== 'all') search.set('vehicle', params.vehicle);
   if (params.destination && params.destination !== 'all') search.set('destination', params.destination);
+  if (params.contact && params.contact !== 'all') search.set('contact', params.contact);
   if (params.page && params.page > 1) search.set('page', String(params.page));
   const suffix = search.toString();
   return suffix ? `${pathname}?${suffix}` : pathname;

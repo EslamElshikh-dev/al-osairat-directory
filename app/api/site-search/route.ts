@@ -59,7 +59,11 @@ export async function GET(request: Request) {
       return NextResponse.json({query,items,total:items.length});
     }
     const allListings = await getPublicDirectoryListings();
-    const listingItems = queryDirectoryListings(allListings, { query, page: 1 }).items;
+    const listingItems = queryDirectoryListings(allListings, {
+      query, page: 1,
+      village: url.searchParams.get('village') || undefined,
+      contact: url.searchParams.get('contact') || undefined,
+    }).items;
 
     const listingResults: SearchItem[] = listingItems.slice(0, 7).map((listing) => ({
       kind: 'listing',

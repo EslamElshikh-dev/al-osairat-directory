@@ -6,7 +6,7 @@ import { DirectoryExplorer } from '@/components/directory-explorer';
 import { CategoryVisual } from '@/components/category-visual';
 import { BrandMark } from '@/components/brand-mark';
 import { categories, categoryById, villages, type DirectoryCategory } from '@/lib/data';
-import { createDirectoryHref, queryDirectoryListings } from '@/lib/directory-query';
+import { createDirectoryHref, queryDirectoryListings, readDirectoryParams, type DirectorySearchParams } from '@/lib/directory-query';
 import { buildPageMetadata } from '@/lib/metadata';
 import { getPublicDirectoryListings } from '@/lib/public-directory';
 import {
@@ -24,14 +24,6 @@ import {
   normalizeTransportVehicleFilter,
 } from '@/lib/transport-filters';
 
-type CategorySearchParams = {
-  q?: string;
-  village?: string;
-  page?: string;
-  vehicle?: string;
-  destination?: string;
-};
-
 export function generateStaticParams() {
   return categories.map((category) => ({ category: category.id }));
 }
@@ -41,16 +33,17 @@ export async function generateMetadata({
   searchParams,
 }: {
   params: Promise<{ category: string }>;
-  searchParams: Promise<CategorySearchParams>;
+  searchParams: Promise<DirectorySearchParams>;
 }): Promise<Metadata> {
-  const [{ category }, query] = await Promise.all([params, searchParams]);
+  const [{ category }, raw] = await Promise.all([params, searchParams]);
+  const query = readDirectoryParams(raw);
   const info = categoryById[category as DirectoryCategory];
   if (!info) return {};
 
   const page = Math.max(1, Number(query.page || 1) || 1);
   const searchQuery = String(query.q || '').trim();
   const village = String(query.village || '').trim();
-  const hasDirectoryFilters = Boolean(searchQuery || (village && village !== 'all'));
+  const hasDirectoryFilters = Boolean(query.contact || searchQuery || (village && village !== 'all'));
   const vehicleFilter = normalizeTransportVehicleFilter(query.vehicle);
   const destinationFilter = normalizeTransportDestinationFilter(query.destination);
   const transportFilterActive = info.id === 'transport' && (vehicleFilter !== 'all' || destinationFilter !== 'all');
@@ -65,6 +58,7 @@ export async function generateMetadata({
       category: info.id,
       query: query.q,
       village: query.village,
+      contact: query.contact,
       page,
     });
     if (page > paginationResult.totalPages) notFound();
@@ -108,10 +102,10 @@ export default async function CategoryPage({
   searchParams,
 }: {
   params: Promise<{ category: string }>;
-  searchParams: Promise<CategorySearchParams>;
+  searchParams: Promise<DirectorySearchParams>;
 }) {
   const { category } = await params;
-  const query = await searchParams;
+  const query = readDirectoryParams(await searchParams);
   const info = categoryById[category as DirectoryCategory];
   if (!info) notFound();
 
@@ -124,6 +118,7 @@ export default async function CategoryPage({
     category: info.id,
     query: query.q,
     village: query.village,
+    contact: query.contact,
     page: Number(query.page || 1),
   };
 
@@ -218,7 +213,7 @@ export default async function CategoryPage({
               {topSpecialties.map((item) => (
                 <Link
                   key={item.label}
-                  href={`${createDirectoryHref(pathname, { query: item.query, village: query.village })}#directory-results`}
+                  href={`${createDirectoryHref(pathname, { query: item.query, village: query.village, contact: result.contact })}#directory-results`}
                   className="button button--ghost"
                   aria-label={`عرض ${item.label} في ${info.shortLabel}`}
                 >
@@ -245,8 +240,8 @@ export default async function CategoryPage({
         <section className="shell seo-growth-hub seo-growth-hub--compact" aria-labelledby="specialist-intents-title">
           <div className="seo-growth-hub__heading">
             <span>بحث حسب التخصص</span>
-            <h2 id="specialist-intents-title">صفحات أكثر دقة داخل {info.shortLabel}</h2>
-            <p>لا تُنشأ هذه الصفحات إلا للتخصصات التي يتوافر لها عدد كافٍ من السجلات وبيانات قابلة للاستخدام.</p>
+            <h2 id="specialist-intents-title">اختار تخصصك من {info.shortLabel}</h2>
+            <p>شوف المتخصصين في كل خدمة وقارن بين الأماكن وطرق التواصل المتاحة.</p>
           </div>
           <nav className="seo-growth-hub__links" aria-label={`تخصصات داخل ${info.shortLabel}`}>
             {specialistIntents.map(({ intent, listings: matched }) => (
