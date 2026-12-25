@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { StreamedAnchor } from '@/components/streamed-anchor';
 import { useMemo, useState, type FormEvent } from 'react';
 import { localMatcher, savedJobIds, setVillageInUrl } from '@/lib/local-filters';
 import { useLocalStorageValue, setLocalStorageValue } from '@/lib/use-browser-state';
@@ -158,6 +159,7 @@ export function JobsBoard({ jobs, places, available, initialVillage = '' }: {
 
   return <>
     <section className={`shell ${styles.board}`} id="opportunities" aria-labelledby="jobs-board-title">
+      <StreamedAnchor id="opportunities" />
       <div className={styles.sectionHeading}><div><span>فرص من العسيرات لكل سوهاج</span><h2 id="jobs-board-title">دوّر في بلدك، ووسّع دايرة الفرص</h2><p>اختار العسيرات وقراها أو بقية المراكز. مشاركات الأهالي بتتراجع قبل النشر، والفرص من مصادر عامة معاها رابط المصدر؛ اتأكد من استمرار الإعلان وشروطه قبل التقديم.</p></div><strong>{jobs.length.toLocaleString('ar-EG')} إعلان منشور</strong></div>
       <div className={styles.boardFrame}>
         <div className={styles.tabs} role="group" aria-label="نوع الإعلانات"><button type="button" aria-pressed={kind === 'offer'} onClick={() => setKind('offer')}>فرص عمل <b>{offers.toLocaleString('ar-EG')}</b></button><button type="button" aria-pressed={kind === 'seeker'} onClick={() => setKind('seeker')}>باحثون عن شغل <b>{seekers.toLocaleString('ar-EG')}</b></button></div>

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ActionIcon } from '@/components/action-icon';
+import { StreamedAnchor } from '@/components/streamed-anchor';
 import { categoryById, villages } from '@/lib/data';
 import { findReportable, normalizeLocalText } from '@/lib/local-filters';
 import { buildPageMetadata } from '@/lib/metadata';
@@ -52,6 +53,7 @@ export default async function ContributePage({ searchParams }: Props) {
               <button type="submit">ابحث</button>
             </form>
             <div id="matches" className={styles.matches}>
+              <StreamedAnchor id="matches" />
               {params.q !== undefined ? (
                 <>
                   <div className={styles.summary}>

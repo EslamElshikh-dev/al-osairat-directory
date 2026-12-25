@@ -10,10 +10,8 @@ const marks = {
 
 export function HomeRouteIcon({ kind }: { kind: RouteKind }) {
   return (
-    <span className="home-route-card__icon" aria-hidden="true">
-      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" focusable="false">
-        {marks[kind]}
-      </svg>
-    </span>
+    <svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" focusable="false">
+      {marks[kind]}
+    </svg>
   );
 }

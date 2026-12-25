@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BrandMark } from '@/components/brand-mark';
 import { NewsExplorer } from '@/components/news-explorer';
+import { StreamedAnchor } from '@/components/streamed-anchor';
 import { NewsRefreshPulse } from '@/components/news-refresh-pulse';
 import { getLocalNews, newsSourceCatalog, type NewsTopic } from '@/lib/news';
 import { NEWS_PAGE_SIZE, newsPageHref, paginateNews } from '@/lib/news-pagination';
@@ -141,6 +142,7 @@ export async function NewsIndex({ page = 1, initialVillage }: { page?: number; i
       </section>
 
       <section id="latest-news" className={`section shell ${styles.latest}`}>
+        <StreamedAnchor id="latest-news" />
         <div className="section-heading section-heading--editorial">
           <div>
             <span className="eyebrow eyebrow--dark">آخر ما نُشر عن المركز</span>

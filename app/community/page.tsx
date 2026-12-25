@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CommunityActivityFeed } from '@/components/community-activity-feed';
+import { StreamedAnchor } from '@/components/streamed-anchor';
 import { getCommunityWeeklyPulse, getPublicCommunityActivity } from '@/lib/community-activity';
 import { getPublicMembers } from '@/lib/community-profiles';
 import { buildPageMetadata } from '@/lib/metadata';
@@ -110,6 +111,7 @@ export default async function CommunityPage() {
       </section>
 
       <section id="activity" className="shell community-activity-content">
+        <StreamedAnchor id="activity" />
         <div className="community-members-heading">
           <div>
             <span>المساهمات العامة</span>
