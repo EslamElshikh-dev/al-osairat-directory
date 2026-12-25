@@ -31,12 +31,13 @@ function publicHeaders() {
   };
 }
 
-export async function getListingOverrides() {
+export async function getListingOverrides(requireComplete = false) {
   const rows = await fetchSupabasePublicJson<ListingOverrideRow[]>(
     `${SUPABASE_URL}/rest/v1/listing_overrides?select=listing_id,fields,updated_at`,
     { headers: publicHeaders() },
   );
 
+  if (!rows && requireComplete) throw new Error('Cannot verify listing overrides');
   if (!rows) return new Map<string, ListingOverrideRow>();
   return new Map(rows.map((row) => [row.listing_id, row]));
 }
@@ -74,8 +75,8 @@ export function applyListingOverride(listing: DirectoryListing, row?: ListingOve
   };
 }
 
-export async function applyListingOverrides(listings: DirectoryListing[]) {
-  const overrides = await getListingOverrides();
+export async function applyListingOverrides(listings: DirectoryListing[], requireComplete = false) {
+  const overrides = await getListingOverrides(requireComplete);
   if (!overrides.size) return listings;
   return listings.map((listing) => applyListingOverride(listing, overrides.get(listing.id)));
 }

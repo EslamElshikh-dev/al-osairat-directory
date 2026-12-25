@@ -58,7 +58,7 @@ function serialize(row: PublishedBusinessRow): PublishedListing {
 
 const publishedSelect = 'listing_id,slug,title,category,sub_category,location,village,locality,phone,whatsapp,hours,description,google_maps_url,website_url,image_paths,published_at,updated_at';
 
-export async function getPublishedListings(filters?: { category?: DirectoryCategory; village?: string; limit?: number }) {
+export async function getPublishedListings(filters?: { category?: DirectoryCategory; village?: string; limit?: number; requireComplete?: boolean }) {
   const params = new URLSearchParams({
     select: publishedSelect,
     order: 'published_at.desc',
@@ -72,6 +72,7 @@ export async function getPublishedListings(filters?: { category?: DirectoryCateg
     { headers: publicHeaders() },
   );
 
+  if (!rows && filters?.requireComplete) throw new Error('Cannot verify published businesses');
   return rows?.map(serialize) || [] as PublishedListing[];
 }
 

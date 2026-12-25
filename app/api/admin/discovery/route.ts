@@ -1,3 +1,4 @@
+import { safeAnalyticsTerm } from '@/lib/operational-analytics';
 import { adminJson, adminRestHeaders, resolveAdminSession } from '@/lib/auth/admin-server';
 import { SUPABASE_URL } from '@/lib/auth/supabase-rest';
 
@@ -17,7 +18,11 @@ export async function GET() {
       signal: AbortSignal.timeout(10000),
     });
     if (!response.ok) return adminJson({ error: 'تعذر قراءة مؤشرات الزيارة والبحث.' }, session, 503);
-    return adminJson(await response.json(), session);
+    const stats = await response.json();
+    return adminJson({
+      ...stats,
+      missedSearches: stats.missedSearches?.filter((row: { query: string }) => safeAnalyticsTerm(row.query)),
+    }, session);
   } catch {
     return adminJson({ error: 'تعذر الاتصال ببيانات الدليل الآن.' }, session, 503);
   }

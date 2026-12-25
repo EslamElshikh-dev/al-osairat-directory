@@ -26,7 +26,7 @@ export function ListingCard({ listing, compact = false, showContact = false }: {
   const hasRating = typeof listing.rating === 'number' && listing.reviewCount > 0;
 
   return (
-    <article className={`listing-card listing-card--${listing.category}${compact ? ' listing-card--compact' : ''} ${styles.card}`}>
+    <article data-analytics-listing-id={listing.id} className={`listing-card listing-card--${listing.category}${compact ? ' listing-card--compact' : ''} ${styles.card}`}>
       {listing.category !== 'emergency' && <FavoriteButton listingId={listing.id} variant="card" />}
 
       <Link prefetch={false} href={`/listing/${listing.slug}`} className="listing-card__media" aria-label={`عرض ${listing.title}`}>

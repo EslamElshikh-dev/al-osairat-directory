@@ -70,11 +70,11 @@ export async function GET(request: Request) {
       q: query, village: url.searchParams.get('village') || undefined,
       contact: url.searchParams.get('contact') || undefined,
     });
-    const listingItems = queryDirectoryListings(allListings, {
+    const listingMatches = queryDirectoryListings(allListings, {
       query: scope.q, page: 1, village: scope.village, contact: scope.contact,
-    }).items;
+    });
 
-    const listingResults: SearchItem[] = listingItems.slice(0, 7).map((listing) => ({
+    const listingResults: SearchItem[] = listingMatches.items.slice(0, 7).map((listing) => ({
       kind: 'listing',
       title: listing.title,
       subtitle: [listing.subCategory, listing.village].filter(Boolean).join(' · ') || listing.location,
@@ -188,7 +188,9 @@ export async function GET(request: Request) {
       .slice(0, 5);
 
     const items = [...listingResults, ...navigationResults].slice(0, 10);
-    return NextResponse.json({ query, items, total: items.length });
+    return NextResponse.json({ query, items, total: items.length, listingScope: {
+      query: scope.q || '', village: scope.village || 'all', contact: scope.contact || 'all', resultCount: listingMatches.total,
+    } });
   } catch {
     return NextResponse.json({ error: 'تعذر تنفيذ البحث الآن.' }, { status: 500 });
   }

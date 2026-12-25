@@ -1,3 +1,4 @@
+import { safeAnalyticsTerm } from '@/lib/operational-analytics';
 import { adminJson, adminRestHeaders, resolveAdminSession } from '@/lib/auth/admin-server';
 import { SUPABASE_URL } from '@/lib/auth/supabase-rest';
 import { categoryById, listings, type DirectoryListing } from '@/lib/data';
@@ -63,10 +64,12 @@ export async function GET() {
   ]);
 
   const liveListings = Array.from(listingIndex.values());
-  const demand = buildDirectoryDemandIntelligence(stats.gapCandidates || [], liveListings);
+  const demand = buildDirectoryDemandIntelligence((stats.gapCandidates || []).filter(row => safeAnalyticsTerm(row.term)), liveListings);
 
   return adminJson({
     ...stats,
+    topTerms: stats.topTerms?.filter(row => safeAnalyticsTerm(row.term)),
+    zeroResultTerms: stats.zeroResultTerms?.filter(row => safeAnalyticsTerm(row.term)),
     gapCandidates: undefined,
     gapQueue: demand.activeGaps,
     resolvedGaps: demand.resolvedGaps,

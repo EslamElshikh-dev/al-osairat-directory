@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { fresh, replayMigrations, asRole, denied } from './helpers/supabase-postgres.mjs';
+
+test('Cairo audience, engagement and service demand stay private and deduplicated', {timeout:90000}, async()=>{
+  const db=await fresh();
+  try {
+    await replayMigrations(db);
+    const admin='77770000-0000-4000-8000-000000000001', member='77770000-0000-4000-8000-000000000002';
+    await db.query('insert into auth.users(id,email) values ($1,$2),($3,$4)',[admin,'metrics@example.invalid',member,'other@example.invalid']);
+    await db.query('insert into public.admin_members(user_id) values ($1)',[admin]);
+    await db.query("insert into directory_internal.settings(owner_id,measurement_started_at) values ($1,now()-interval '40 days')",[admin]);
+    const report="select public.get_usayrat_audience($1,$2,$3,$4) as data";
+    const args=[30,true,'all',JSON.stringify({'نجع تجريبي':'قرية تجريبية'})];
+    const run=async(...params)=>(await asRole(db,'authenticated',admin,report,params.length?params:args)).rows[0].data;
+    await denied(db,'anon',null,report,args);
+    await denied(db,'authenticated',member,report,args);
+    await denied(db,'authenticated',admin,'select * from public.directory_analytics_events');
+    assert.deepEqual((await run()).services,[]);
+    await assert.rejects(()=>run(99,true,'all','{}'),e=>e.code==='22023');
+    const insert=`insert into public.directory_analytics_events(event_type,visitor_id,session_id,event_id,source_path,page_url,search_term,result_count,search_kind,search_contact,created_at)
+      values ($1,$2,$3,gen_random_uuid(),$4,'https://usayrat.online'||$4,$5,$6,$7,$8,
+        ((now() at time zone 'Africa/Cairo')::date-1)::timestamp at time zone 'Africa/Cairo' + interval '12 hours' + make_interval(secs=>$9))`;
+    const add=(visitor,session,seconds,path='/',kind='page_view',term=null,count=null,mode=null,contact=null)=>
+      db.query(insert,[kind,'visitor_'+visitor,'session_'+session,path,term,count,mode,contact,seconds]);
+    const signal="insert into public.directory_analytics_events(event_type,visitor_id,session_id,event_id,source_path,page_url) values ('engaged_visit','visitor_test','session_test',gen_random_uuid(),$1,'https://usayrat.online/')";
+    await denied(db,'anon',null,signal,['/admin']);
+    await asRole(db,'anon',null,signal,['/']);
+    assert.equal((await run()).audience.visitors,0,'orphan signal never creates a visit');
+    await add(1,1,1);await add(1,1,22); // Refresh of the same path.
+    await add(2,2,1);await add(2,2,3,'/news'); // Two quick opens.
+    await add(3,3,1);await add(3,3,7,'/directory');
+    await add(3,3,8,'/directory','directory_search','خياط',0);
+    await add(3,3,9,'/directory','directory_search','خَيّاط',0);
+    await add(3,3,12,'/directory','directory_search','ترزي',0);
+    await add(3,3,14,'/directory','directory_search','نجع تجريبي',0);
+    await add(3,3,17,'/directory','directory_search',null,0);
+    await add(3,3,19,'/directory','directory_search','٠١٠ ١٢٣ ٤٥٦ ٧٨',0);
+    await add(3,4,20);await add(3,4,21,'/directory','directory_search','مترجم',0); // Passive second session.
+    await add(4,5,1);await add(4,5,2,'/','whatsapp_click');
+    await add(5,6,1);await add(5,6,12,'/','engaged_visit');
+    await add(6,7,1);await add(6,7,2,'/directory','directory_search','خياط',0,'intent','call');
+    await add(6,7,3,'/directory','directory_search','خياط',1,'intent','all');
+    await add(7,8,1);await add(7,8,2,'/directory','directory_search','طبيب',2,'navigation');
+    await add(8,9,1,'/admin');await add(9,10,1,'/api/news');
+    const result=await run();
+    assert.deepEqual(result.audience,{visitors:7,engaged:4,sessions:8,activeSessions:4});
+    assert.equal(result.dailySeries.length,30);
+    assert.equal(result.dailySeries.at(-2).engaged,4);
+    assert.equal(result.dailySeries.at(-1).visitors,0);
+    assert.equal(result.actions[0].whatsapp,1);
+    assert.equal(result.search.raw,6);
+    assert.equal(result.search.searches,5);
+    assert.equal(result.search.missed,4);
+    assert.equal(result.search.filters,1);
+    assert.equal(result.search.missedVisitors,2);
+    assert.deepEqual(result.services[0],{service:'الخياطة والتفصيل',visitors:2,searches:4,missed:3,missedVisitors:2});
+    assert.equal(result.gaps.find(g=>g.query==='نجع تجريبي').village,'قرية تجريبية');
+    assert.equal((await run(7,true,'قرية تجريبية',args[3])).search.searches,1);
+    const raw=await run(7,false,'all',args[3]);
+    assert.equal(raw.search.navigation,1);assert.equal(raw.search.searches,6);
+    assert.equal((await run(1,true,'all','{}')).search.searches,0);
+    assert.doesNotMatch(JSON.stringify(result),/visitor_|session_|٠١٠|مترجم/);
+    await add(3,11,-86400);await add(3,11,-86380,'/news');
+    assert.equal((await run()).audience.engaged,4,'do not sum daily uniques');
+  } finally {await db.close();}
+});

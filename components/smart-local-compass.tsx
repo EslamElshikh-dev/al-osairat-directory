@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { ActionIcon } from './action-icon';
+import { markSearchIntent, recordSuggestion, type SuggestionScope } from '@/lib/operational-analytics';
 import { useRouter } from 'next/navigation';
 import { KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
 
@@ -16,6 +17,7 @@ type SearchItem = {
 };
 
 type SearchResponse = {
+  listingScope?: SuggestionScope;
   items?: SearchItem[];
   error?: string;
 };
@@ -78,6 +80,7 @@ export function SmartLocalCompass({
   const router = useRouter();
   const listId = useId();
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const selection = useRef<SuggestionScope | undefined>(undefined);
   const requestRef = useRef<AbortController | null>(null);
   const [query, setQuery] = useState(initialQuery);
   const [village, setVillage] = useState(initialVillage || 'all');
@@ -116,6 +119,7 @@ export function SmartLocalCompass({
         const data = await response.json().catch(() => ({})) as SearchResponse;
         if (controller.signal.aborted) return;
         if (!response.ok) throw new Error(data.error || 'تعذر البحث الآن.');
+        selection.current = data.listingScope;
         setItems(Array.isArray(data.items) ? data.items.slice(0, 6) : []);
         setActiveIndex(-1);
       } catch (searchError) {
@@ -155,8 +159,9 @@ export function SmartLocalCompass({
     return value === 'all' ? 'كل العسيرات' : value;
   }
 
-  function openItem(item: SearchItem) {
+  function openItem(item: SearchItem, trusted: boolean) {
     if (!item.href.startsWith('/') || item.href.startsWith('//')) return;
+    if (item.kind === 'listing') recordSuggestion(selection.current, trusted);
     rememberSearch(item.title, village);
     setFocused(false);
     router.push(item.href);
@@ -182,7 +187,7 @@ export function SmartLocalCompass({
       setActiveIndex((current) => current <= 0 ? items.length - 1 : current - 1);
     } else if (event.key === 'Enter' && activeIndex >= 0 && items[activeIndex]) {
       event.preventDefault();
-      openItem(items[activeIndex]);
+      openItem(items[activeIndex], event.nativeEvent.isTrusted);
     }
   }
 
@@ -194,12 +199,13 @@ export function SmartLocalCompass({
     setError('');
   }
 
-  function chooseShortcut(nextQuery: string, nextVillage = village) {
+  function chooseShortcut(nextQuery: string, trusted: boolean, nextVillage = village) {
     const params = new URLSearchParams({ q: nextQuery });
     if (nextVillage !== 'all') params.set('village', nextVillage);
     if (contact !== 'all') params.set('contact', contact);
     rememberSearch(nextQuery, nextVillage);
     setFocused(false);
+    markSearchIntent('/directory?' + params.toString(), trusted);
     router.push('/directory?' + params.toString() + '#reach-options');
   }
 
@@ -260,7 +266,7 @@ export function SmartLocalCompass({
                     className={activeIndex === index ? 'is-active' : undefined}
                     onMouseDown={(event) => event.preventDefault()}
                     onMouseEnter={() => setActiveIndex(index)}
-                    onClick={() => openItem(item)}
+                    onClick={(event) => openItem(item, event.nativeEvent.isTrusted)}
                   >
                     <span className={`smart-compass__result-icon kind-${item.kind}`} aria-hidden="true">{glyphForKind(item.kind)}</span>
                     <span><strong>{item.title}</strong><small>{item.subtitle}</small></span>
@@ -306,7 +312,7 @@ export function SmartLocalCompass({
 
         <div>
           {popularNeeds.map((need) => (
-            <button key={need} type="button" onClick={() => chooseShortcut(need)}>{need}</button>
+            <button key={need} type="button" onClick={(event) => chooseShortcut(need, event.nativeEvent.isTrusted)}>{need}</button>
           ))}
         </div>
       </div>
@@ -319,7 +325,7 @@ export function SmartLocalCompass({
               <button
                 key={`${item.query}-${item.village}`}
                 type="button"
-                onClick={() => chooseShortcut(item.query, item.village)}
+                onClick={(event) => chooseShortcut(item.query, event.nativeEvent.isTrusted, item.village)}
               >
                 <strong>{item.query}</strong>
                 <small>{villageLabel(item.village)}</small>

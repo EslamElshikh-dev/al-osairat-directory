@@ -60,6 +60,10 @@ export function DirectoryExplorer({
         village={village}
         category={category || 'all'}
         resultCount={result.total}
+        page={result.page}
+        contact={contact}
+        vehicle={vehicle}
+        destination={destination}
         pathname={pathname}
       />
       {category === 'transport' && (

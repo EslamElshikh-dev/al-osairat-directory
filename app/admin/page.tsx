@@ -43,8 +43,8 @@ export default async function AdminPage({ searchParams }: {
             <p>واجهة تشغيل دقيقة لمتابعة النمو وسلوك البحث وجودة البيانات، ثم معالجة طلبات الأعضاء والبلاغات حسب الأولوية.</p>
             <nav className="workspace-hero__links" aria-label="اختصارات لوحة الإدارة">
               <a href="#analytics-overview">ملخص الأداء</a>
-              <a href="#admin-discovery">الزيارات اليومية</a>
-              <a href="#directory-intelligence">الطلب والبحث</a>
+              <a href="#admin-discovery">الزوار المتفاعلون</a>
+              <a href="#admin-demand">الخدمات المطلوبة</a>
               <a href="#data-quality">سلطة البيانات</a>
               <a href="#admin-requests">صندوق المراجعة</a>
               <a href="#admin-members">الأعضاء</a>
@@ -75,7 +75,7 @@ export default async function AdminPage({ searchParams }: {
         <nav className="admin-section-nav admin-section-nav--premium" aria-label="أقسام لوحة الإدارة">
           <a href="#analytics-overview"><span>01</span>ملخص الأداء</a>
           <a href="#admin-discovery"><span>02</span>الزيارات والصفحات</a>
-          <a href="#directory-intelligence"><span>03</span>الطلب والفجوات</a>
+          <a href="#admin-demand"><span>03</span>الخدمات والبحث بلا نتائج</a>
           <a href="#admin-members"><span>04</span>الحسابات المسجلة</a>
           <a href="#admin-sand"><span>05</span>إحصائيات سند</a>
           <a href="#data-quality"><span>06</span>جودة البيانات</a>
