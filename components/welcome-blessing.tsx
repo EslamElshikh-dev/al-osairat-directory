@@ -1,12 +1,15 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 
 const KEY = 'osairat:welcome-blessing:v1';
 
 export function WelcomeBlessing() {
   const [visible, setVisible] = useState(false);
+  const skip = /^\/(?:directory|listing)(?:\/|$)/.test(usePathname());
   useEffect(() => {
+    if (skip) return;
     try {
       if (window.localStorage.getItem(KEY)) return;
     } catch { /* Private browsing may disallow storage. */ }
@@ -16,7 +19,7 @@ export function WelcomeBlessing() {
       try { window.localStorage.setItem(KEY, 'seen'); } catch {}
     }, 1200);
     return () => window.clearTimeout(timeout);
-  }, []);
+  }, [skip]);
   useEffect(() => {
     if (!visible) return;
     const dismiss = () => setVisible(false);
@@ -30,7 +33,7 @@ export function WelcomeBlessing() {
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [visible]);
-  if (!visible) return null;
+  if (!visible || skip) return null;
 
   return <aside className="welcome-blessing" aria-label="رسالة ترحيب" role="status">
     <div><strong>نورت الدليل 🤍</strong><p>اللهم صل وسلم وزد وبارك على سيدنا محمد.</p></div>

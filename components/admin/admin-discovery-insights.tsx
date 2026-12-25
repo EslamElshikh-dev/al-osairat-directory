@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
+import { SearchJourneyReport } from './search-journey-report';
 import { ContributionInvite, CoverageReport } from './admin-coverage';
 import { StreamedAnchor } from '@/components/streamed-anchor';
 import { gapOutcome, type Dashboard, type Phrase, type ReviewedGap } from '@/lib/admin-audience';
@@ -197,6 +198,7 @@ function Demand({ data }: { data: Dashboard }) {
         rows={data.places.map(c => [area(c.village), n(c.visitors), n(c.searches), n(c.missed)])} />
     </div>
     <p className={styles.note}>صنّفنا {n(s.classified)} من {n(s.searches)} بحث حسب الكلمات الدالة على الخدمة. الأسماء والعبارات غير الواضحة بتفضل في قائمة البحث. القرية هي المطلوبة في البحث أو التابعة لها المنطقة، وممكن نفس المتصفح يبحث عن أكتر من خدمة أو قرية. عشان كده بنرتّب الخدمات حسب عدد المتصفحات المختلفة، وبنعلّم الطلبات اللي جت من متصفح واحد.</p>
+    {data.journey && <SearchJourneyReport journey={data.journey} />}
     <GapList data={data} />
     <CoverageReport rows={data.coverage} />
     <Table title="أكثر عبارات البحث تداولًا" columns={['العبارة', 'نطاق البحث', ...columns]}

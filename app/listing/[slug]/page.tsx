@@ -168,7 +168,7 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
 
   return (
     <main id="main-content" className={`page-main interior-redesign ${styles.page}`}>
-      <section className="detail-hero detail-hero--premium">
+      <section className="detail-hero detail-hero--premium" data-search-detail>
         <div className="shell detail-hero__premium-grid">
           <div className="detail-hero__content">
             <nav className="breadcrumbs" aria-label="مسار التنقل">

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { eventUuid } from '@/lib/search-journey';
 import { categories, listings, villageBySlug, villages } from '@/lib/data';
 import { getPublishedListingById, getPublishedListingBySlug } from '@/lib/published-listings';
 import {
@@ -204,15 +205,23 @@ export async function POST(request: Request) {
     return NextResponse.json({ accepted: false }, { status: 202 });
   }
 
-  const eventId = clean(body?.eventId, 36);
-  if ((eventId || eventType === 'engaged_visit') && !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(eventId)) {
+  const eventId = clean(body?.eventId, 37);
+  if ((eventId || eventType === 'engaged_visit') && !eventUuid.test(eventId)) {
     return NextResponse.json({ error: 'حدث غير صالح.' }, { status: 400 });
   }
   const pathContext = inferPathContext(sourcePath);
   const eventVillage = search ? (searchVillage === 'all' ? '' : searchVillage) : listing.village || pathContext.village;
   const eventCategory = search ? (searchCategory === 'all' ? '' : searchCategory) : listing.category || pathContext.category;
 
+  // New clients mark only eligible searches. Action IDs are never resolved
+  // here: the private report verifies the same visitor, session and time.
+  const origin = typeof body?.originSearchId === 'string' ? body.originSearchId : '';
+  const trackedSearch = search && body?.linkActions === true && kind !== 'navigation'
+    && Array.from(searchTerm).length >= 2 && resultCount > 0;
+  const linkedAction = listing.listingId && ['phone_click', 'whatsapp_click', 'maps_click', 'view_listing'].includes(eventType)
+    && eventUuid.test(origin) && origin.toLowerCase() !== eventId.toLowerCase();
   const payload = {
+    ...(eventId && (trackedSearch || linkedAction) ? { origin_search_id: trackedSearch ? eventId : origin } : {}),
     ...(eventId ? { event_id: eventId } : {}),
     event_type: eventType,
     session_id: sessionId,

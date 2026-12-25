@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { createSearchJourney } from '@/lib/search-journey';
+import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useReportWebVitals } from 'next/web-vitals';
 import { analyticsStorage, automatedAgent, isMeasuredPath, markSearchIntent, measurableHost, newAnalyticsId, observeActiveReading, safeAnalyticsTerm } from '@/lib/operational-analytics';
@@ -15,6 +16,8 @@ type OperationalEvent = {
   eventType: string;
   listingId?: string;
   listingSlug?: string;
+  originSearchId?: string;
+  linkActions?: boolean;
   searchTerm?: string;
   village?: string;
   category?: string;
@@ -154,6 +157,7 @@ function sendOperationalEvent(event: OperationalEvent) {
     analyticsStorage('sessionStorage', key, sessionId);
   }
 
+  const eventId = newAnalyticsId();
   void window.fetch('/api/analytics/events', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -161,7 +165,7 @@ function sendOperationalEvent(event: OperationalEvent) {
     keepalive: true,
     body: JSON.stringify({
       ...event,
-      eventId: newAnalyticsId(),
+      eventId,
       sessionId,
       visitorId,
       sourcePath: window.location.pathname,
@@ -169,6 +173,7 @@ function sendOperationalEvent(event: OperationalEvent) {
       ...attribution,
     }),
   }).catch(() => null);
+  return eventId;
 }
 
 function listingSlugFromPath(pathname: string) {
@@ -225,6 +230,7 @@ function trackMutation(path: string, body: Record<string, unknown>) {
 
 export function AnalyticsTracker() {
   const pathname = usePathname();
+  const [journey] = useState(createSearchJourney);
   const previousPageUrl = useRef<string | null>(null);
   const lastMeasuredPath = useRef('');
 
@@ -264,10 +270,11 @@ export function AnalyticsTracker() {
     const measure = () => {
       if (document.visibilityState !== 'visible' || lastMeasuredPath.current === pathname) return;
       lastMeasuredPath.current = pathname;
+      const originSearchId = journey.arrive();
       sendOperationalEvent({ eventType: 'page_view', ...(listingSlug ? { listingSlug } : {}) });
       if (listingSlug) {
         trackEvent('view_listing', { content_type: 'directory_listing' });
-        sendOperationalEvent({ eventType: 'view_listing', listingSlug });
+        sendOperationalEvent({ eventType: 'view_listing', listingSlug, originSearchId });
       }
     };
     measure();
@@ -276,7 +283,7 @@ export function AnalyticsTracker() {
       ? observeActiveReading(() => sendOperationalEvent({ eventType: 'engaged_visit' }))
       : undefined;
     return () => { document.removeEventListener('visibilitychange', measure); stopReading?.(); };
-  }, [pathname]);
+  }, [journey, pathname]);
 
   useEffect(() => {
     const originalFetch = window.fetch.bind(window);
@@ -319,6 +326,13 @@ export function AnalyticsTracker() {
         markSearchIntent(link.href, event.isTrusted);
       }
 
+      const result = link.closest('[data-directory-results] [data-analytics-listing-id]');
+      if (result && link.origin === window.location.origin && link.pathname.startsWith('/listing/')
+        && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey
+        && (!link.target || link.target === '_self') && event.button === 0) {
+        journey.choose(link.href);
+      }
+
       const newsDetail = stringParam(link.dataset.newsDetail);
       if (newsDetail) {
         trackEvent('news_detail_open', {
@@ -352,6 +366,8 @@ export function AnalyticsTracker() {
       }, { immediate: true });
       sendOperationalEvent({
         eventType: eventName,
+        originSearchId: result ? journey.fromResults()
+          : listingSlug && link.closest('[data-search-detail]') ? journey.fromDetail() : undefined,
         ...(listingId ? { listingId } : {}),
         ...(listingSlug ? { listingSlug } : {}),
       });
@@ -360,6 +376,7 @@ export function AnalyticsTracker() {
     function handleDirectorySearchResult(event: Event) {
       const detail = (event as CustomEvent<{
         query?: string;
+        selectionHref?: string;
         village?: string;
         category?: string;
         resultCount?: number;
@@ -379,8 +396,12 @@ export function AnalyticsTracker() {
 
       if (!query && village === 'all' && ![detail.vehicle,detail.contact,detail.destination].some(value => value && value !== 'all')) return;
 
-      sendOperationalEvent({
+      const suggestion = detail.searchKind === 'suggestion';
+      const linkActions = query.length >= 2 && resultCount > 0
+        && (detail.searchKind === 'intent' || (suggestion && Boolean(detail.selectionHref)));
+      const searchId = sendOperationalEvent({
         eventType: 'directory_search',
+        linkActions,
         searchTerm: query,
         village,
         category,
@@ -388,6 +409,8 @@ export function AnalyticsTracker() {
         searchKind: detail.searchKind || 'navigation',
         contact: detail.contact, vehicle: detail.vehicle, destination: detail.destination,
       });
+
+      journey.start(linkActions ? searchId : undefined, suggestion ? detail.selectionHref : undefined);
 
       if (!query || detail.searchKind === 'navigation') return;
       trackEvent('directory_search', {
@@ -409,7 +432,7 @@ export function AnalyticsTracker() {
       document.removeEventListener('click', handleClick, true);
       window.removeEventListener('osayrat:directory-search-result', handleDirectorySearchResult);
     };
-  }, [pathname]);
+  }, [journey, pathname]);
 
   return null;
 }

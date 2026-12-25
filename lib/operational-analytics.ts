@@ -60,10 +60,10 @@ export function takeSearchIntent() {
 
 export type SuggestionScope = { query: string; village: string; contact: string; resultCount: number };
 
-export function recordSuggestion(scope: SuggestionScope | undefined, trusted: boolean) {
+export function recordSuggestion(scope: SuggestionScope | undefined, trusted: boolean, selectionHref: string) {
   if (!trusted || !scope || scope.resultCount < 1 || document.visibilityState !== 'visible') return;
   window.dispatchEvent(new CustomEvent('osayrat:directory-search-result', {
-    detail: { ...scope, category: 'all', searchKind: 'suggestion' },
+    detail: { ...scope, category: 'all', searchKind: 'suggestion', selectionHref },
   }));
 }
 

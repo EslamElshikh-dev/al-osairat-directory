@@ -140,11 +140,11 @@ export function GlobalSearch() {
     if (!trimmedQuery) return;
     if (activeIndex >= 0 && items[activeIndex]) {
       if (items[activeIndex].kind === 'locality') markSearchIntent(items[activeIndex].href, event.nativeEvent.isTrusted);
-      if (items[activeIndex].kind === 'listing') recordSuggestion(selection.current, event.nativeEvent.isTrusted);
+      if (items[activeIndex].kind === 'listing') recordSuggestion(selection.current, event.nativeEvent.isTrusted, items[activeIndex].href);
       closeAndNavigate(items[activeIndex].href);
       return;
     }
-    const href = `/directory?q=${encodeURIComponent(trimmedQuery)}`;
+    const href = `/directory?q=${encodeURIComponent(trimmedQuery)}#reach-options`;
     markSearchIntent(href, event.nativeEvent.isTrusted);
     closeAndNavigate(href);
   }
@@ -223,7 +223,7 @@ export function GlobalSearch() {
                   onMouseEnter={() => setActiveIndex(index)}
                   onClick={(event) => {
                     if (item.kind === 'locality') markSearchIntent(item.href, event.nativeEvent.isTrusted);
-                    if (item.kind === 'listing') recordSuggestion(selection.current, event.nativeEvent.isTrusted);
+                    if (item.kind === 'listing') recordSuggestion(selection.current, event.nativeEvent.isTrusted, item.href);
                     closeAndNavigate(item.href);
                   }}
                 >

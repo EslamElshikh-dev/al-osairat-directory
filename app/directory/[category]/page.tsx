@@ -179,7 +179,7 @@ export default async function CategoryPage({
             <h1>{headingBase} <em>في العسيرات</em></h1>
             <p>{description}</p>
             <div className="catalog-hero__actions">
-              <Link href="#directory-results" className="button button--light">عرض النتائج</Link>
+              <Link href="#reach-options" className="button button--light">عرض النتائج</Link>
               {info.id === 'transport' && (
                 <Link href="/transport/add" className="button button--outline-light">أضف سائقًا أو وسيلة مواصلات</Link>
               )}
@@ -213,7 +213,7 @@ export default async function CategoryPage({
               {topSpecialties.map((item) => (
                 <Link
                   key={item.label}
-                  href={`${createDirectoryHref(pathname, { query: item.query, village: query.village, contact: result.contact })}#directory-results`}
+                  href={`${createDirectoryHref(pathname, { query: item.query, village: query.village, contact: result.contact })}#reach-options`}
                   className="button button--ghost"
                   aria-label={`عرض ${item.label} في ${info.shortLabel}`}
                 >

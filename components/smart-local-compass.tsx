@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { ActionIcon } from './action-icon';
-import { markSearchIntent, recordSuggestion, type SuggestionScope } from '@/lib/operational-analytics';
+import { markSearchIntent, recordSuggestion, safeAnalyticsTerm, type SuggestionScope } from '@/lib/operational-analytics';
 import { useRouter } from 'next/navigation';
 import { KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
 
@@ -47,6 +47,7 @@ function safeRecentSearches(value: string | null): RecentSearch[] {
       .filter((item): item is RecentSearch => Boolean(
         item && typeof item === 'object'
         && typeof (item as RecentSearch).query === 'string'
+        && safeAnalyticsTerm((item as RecentSearch).query)
         && typeof (item as RecentSearch).village === 'string',
       ))
       .slice(0, 3);
@@ -145,7 +146,7 @@ export function SmartLocalCompass({
   }
 
   function rememberSearch(nextQuery: string, nextVillage: string) {
-    const cleanQuery = nextQuery.trim().slice(0, 100);
+    const cleanQuery = safeAnalyticsTerm(nextQuery).slice(0, 100);
     if (!cleanQuery) return;
 
     const next = [
@@ -162,7 +163,7 @@ export function SmartLocalCompass({
   function openItem(item: SearchItem, trusted: boolean) {
     if (!item.href.startsWith('/') || item.href.startsWith('//')) return;
     if (item.kind === 'locality') markSearchIntent(item.href, trusted);
-    if (item.kind === 'listing') recordSuggestion(selection.current, trusted);
+    if (item.kind === 'listing') recordSuggestion(selection.current, trusted, item.href);
     rememberSearch(item.title, village);
     setFocused(false);
     router.push(item.href);

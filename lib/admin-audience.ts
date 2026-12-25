@@ -16,7 +16,14 @@ export type Phrase = Counts & {
   contact: string; vehicle: string; destination: string; missedVisitors: number; lastMiss: string | null;
 };
 
+type SearchActions = {
+  visitors: number; searches: number; opened: number; contacted: number;
+  phone: number; whatsapp: number; maps: number; direct: number; inactive: number; pending: number;
+};
+export type SearchJourney = SearchActions & { services: (SearchActions & { service: string })[] };
+
 export type AudienceReport = {
+  journey?: SearchJourney;
   generatedAt: string; measurementStartedAt: string; lastPageViewAt: string | null;
   days: number; engagedOnly: boolean; village: string;
   audience: { visitors: number; engaged: number; sessions: number; activeSessions: number };
