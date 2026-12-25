@@ -24,7 +24,12 @@ test('Cairo audience, engagement and service demand stay private and deduplicate
     const add=(visitor,session,seconds,path='/',kind='page_view',term=null,count=null,mode=null,contact=null)=>
       db.query(insert,[kind,'visitor_'+visitor,'session_'+session,path,term,count,mode,contact,seconds]);
     const signal="insert into public.directory_analytics_events(event_type,visitor_id,session_id,event_id,source_path,page_url) values ('engaged_visit','visitor_test','session_test',gen_random_uuid(),$1,'https://usayrat.online/')";
+    const policies = await db.query("select policyname from pg_policies where schemaname='public' and tablename='directory_analytics_events' and cmd='INSERT'");
+    assert.deepEqual(policies.rows.map(p=>p.policyname),['directory_analytics_insert_only']);
     await denied(db,'anon',null,signal,['/admin']);
+    await denied(db,'anon',null,signal.replace('source_path,page_url','source_path,search_term,page_url').replace('$1,',"$1,'text',"),['/']);
+    await asRole(db,'authenticated',member,signal,['/directory']);
+    await asRole(db,'anon',null,signal.replace('engaged_visit','page_view').replaceAll('visitor_test','visitor_outside').replace('https://usayrat.online/','https://preview.invalid/'),['/']);
     await asRole(db,'anon',null,signal,['/']);
     assert.equal((await run()).audience.visitors,0,'orphan signal never creates a visit');
     await add(1,1,1);await add(1,1,22); // Refresh of the same path.

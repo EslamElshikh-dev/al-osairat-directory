@@ -113,7 +113,7 @@ def main():
             sql(source)
         except subprocess.CalledProcessError as error:
             raise RuntimeError(f"Migration {file.name}: {error.stderr}") from error
-    check("all 80 migrations replay on PostgreSQL 17.6", len(files) == 80)
+    check("all 81 migrations replay on PostgreSQL 17.6", len(files) == 81)
     check("34 application tables have RLS", sql("select count(*)=34 and bool_and(rowsecurity) from pg_tables where schemaname='public';") == "t")
     check("empty install has no invented owner", sql("select count(*) from directory_internal.settings;") == "0")
     subprocess.run([*COMPOSE, "up", "-d", "rest"], check=True)
