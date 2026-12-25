@@ -113,7 +113,7 @@ def main():
             sql(source)
         except subprocess.CalledProcessError as error:
             raise RuntimeError(f"Migration {file.name}: {error.stderr}") from error
-    check("all 81 migrations replay on PostgreSQL 17.6", len(files) == 81)
+    check("all 82 migrations replay on PostgreSQL 17.6", len(files) == 82)
     check("34 application tables have RLS", sql("select count(*)=34 and bool_and(rowsecurity) from pg_tables where schemaname='public';") == "t")
     check("empty install has no invented owner", sql("select count(*) from directory_internal.settings;") == "0")
     subprocess.run([*COMPOSE, "up", "-d", "rest"], check=True)
@@ -145,6 +145,28 @@ def main():
     denied("member cannot read audience", "rpc/get_usayrat_audience", at, "POST", audience_args)
     measured = request("rest", "rpc/get_usayrat_audience", "POST", audience_args, ot)
     check("admin receives empty, private aggregate", measured["audience"]["engaged"] == 0 and len(measured["dailySeries"]) == 30)
+    # Exercise the private reporting function over real PostgREST. Keep the
+    # synthetic sessions on a single Cairo day even at a midnight test run.
+    sql("""update directory_internal.settings set measurement_started_at=now()-interval '2 days';
+           insert into public.directory_analytics_events
+             (event_type,visitor_id,session_id,event_id,source_path,page_url,search_term,result_count,search_kind,created_at)
+           select kind, 'synthetic_'||sid, 'session_'||sid, gen_random_uuid(), '/directory',
+             'https://usayrat.online/directory', term, results, mode,
+             ((now() at time zone 'Africa/Cairo')::date-1)::timestamp at time zone 'Africa/Cairo'
+               + interval '12 hours' + make_interval(secs=>offset_seconds)
+           from (values
+             ('page_view',1,null,null,null,1),
+             ('directory_search',1,'خياط',0,'intent',2),
+             ('directory_search',1,'جلابية',0,'intent',3),
+             ('page_view',2,null,null,null,4),
+             ('directory_search',2,'خياط',1,'intent',5),
+             ('directory_search',2,'جلابية',1,'navigation',6)
+           ) samples(kind,sid,term,results,mode,offset_seconds);""")
+    replay = request("rest", "rpc/get_usayrat_audience", "POST", audience_args, ot)
+    check("only intentional later matches qualify across sessions",
+          {g["service"]: g["laterVisitors"] for g in replay["gaps"]} == {"الخياطة والتفصيل": 1, "الجلابيات": 0})
+    check("follow-up report excludes raw identifiers",
+          all(prefix not in json.dumps(replay) for prefix in ["synthetic_", "session_"]))
     denied("member cannot enroll as admin", "admin_members", at, "POST", {"user_id": aid})
     private = request("rest", "settings?select=owner_id", token=at, expected=(406,), headers={"Accept-Profile": "directory_internal"})
     check("owner schema is not exposed", private["code"] == "PGRST106")
