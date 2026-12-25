@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { categories, villages } from '@/lib/data/base';
 import { normalizeGoogleMapsUrl, validateBusinessSubmissionInput } from '@/lib/business-submission-validation';
+import styles from './business-preview.module.css';
 import { BusinessPhotoPicker } from './business-photo-picker';
 
 type FormState = { businessName:string; category:string; village:string; locationDetails:string; phone:string; whatsapp:string; description:string; googleMapsUrl:string; websiteUrl:string; imagePaths:string[]; contactPublishConsent:boolean };
@@ -75,10 +76,28 @@ export function BusinessSubmissionPanel() {
         <label className="business-submission-field--wide"><span>تفاصيل عن النشاط <b>*</b></span><textarea value={form.description} onChange={event=>update('description',event.target.value)} minLength={10} maxLength={800} rows={5} placeholder="بتقدّم إيه؟ اذكر خدماتك، تخصصك، ومواعيدك إن أحببت." required/><small>{form.description.length.toLocaleString('ar-EG')} / ٨٠٠ حرف</small></label>
       </div>
       {form.category==='transport'?<label className="business-contact-consent"><input type="checkbox" checked={form.contactPublishConsent} onChange={event=>update('contactPublishConsent',event.target.checked)} required/>أوافق على نشر هذا الرقم للتواصل العام بشأن خدمة النقل.</label>:null}
+      {form.businessName.trim() && (
+        <section className={styles.preview} aria-label="مراجعة بيانات النشاط قبل الإرسال">
+          <header><span>راجع بياناتك قبل الإرسال</span><small>معاينة خاصة</small></header>
+          <h3>{form.businessName}</h3>
+          <p>{[allowedCategories.find(item => item.id === form.category)?.label, form.village || 'مركز العسيرات', form.locationDetails].filter(Boolean).join(' · ')}</p>
+          {form.description && <p>{form.description}</p>}
+          <div>
+            {requestId && !contactChanged ? (
+              <>
+                {form.phone && <span>اتصال <bdi dir="ltr">{form.phone}</bdi></span>}
+                {form.whatsapp && <span>واتساب <bdi dir="ltr">{form.whatsapp}</bdi></span>}
+              </>
+            ) : contact && (
+              <span>{contactKind === 'both' ? 'اتصال وواتساب' : contactKind === 'phone' ? 'اتصال' : 'واتساب'} <bdi dir="ltr">{contact}</bdi></span>
+            )}
+          </div>
+        </section>
+      )}
       <div className="business-submission-form__note"><strong>طلبك يصل إلى مالك الدليل فقط</strong><p>تظل البيانات والصور للمراجعة، ويظهر النشاط للناس بعد الاعتماد. يمكنك متابعة الحالة وملاحظات المراجعة في «طلباتي».</p></div>
       {error?<div className="business-submission-feedback is-error" role="alert">{error}</div>:null}
       {message?<div className="business-submission-feedback is-success" role="status">{message}</div>:null}
-      <div className="business-submission-submit-row"><span>الحقول المعلّمة بنجمة مطلوبة.</span>{requestId?<button type="button" onClick={reset} disabled={saving||uploading}>إلغاء الاستكمال</button>:null}<button type="submit" disabled={saving||uploading}>{saving?'جارٍ إرسال الطلب…':uploading?'انتظر اكتمال الصور…':requestId?'إعادة إرسال الطلب':'إرسال'}</button></div>
+      <div className="business-submission-submit-row"><span>الحقول المعلّمة بنجمة مطلوبة.</span>{requestId?<button type="button" onClick={reset} disabled={saving||uploading}>إلغاء الاستكمال</button>:null}<button type="submit" disabled={saving||uploading}>{saving?'جارٍ إرسال الطلب…':uploading?'انتظر اكتمال الصور…':requestId?'إعادة إرسال الطلب':'إرسال للمراجعة'}</button></div>
     </form>
     <div className="member-submissions" aria-labelledby="member-submissions-title"><header className="member-submissions__heading"><div><span>كل خطوة واضحة</span><h3 id="member-submissions-title">طلباتي</h3></div><span>{loading?'…':submissions.length.toLocaleString('ar-EG')}</span></header>
       {loading?<p className="member-submissions__empty">جارٍ تحميل الطلبات…</p>:submissions.length?<div className="member-submissions__list">{submissions.map(item=><article className="member-submission-item" key={item.id}><div className="member-submission-item__main"><div className="member-submission-item__title"><h4>{item.businessName}</h4><span className={`submission-status submission-status--${item.status}`}>{statuses[item.status]}</span></div><p>{item.categoryLabel} · {item.village}</p>{item.reviewNote?<div className="submission-review-note"><strong>ملاحظة المراجعة:</strong> {item.reviewNote}</div>:null}{item.status==='needs_changes'?<button type="button" className="business-revise-button" onClick={()=>revise(item)} disabled={saving||uploading}>استكمال البيانات وإعادة الإرسال</button>:null}</div><div className="member-submission-item__meta"><span>أُرسل</span><b>{date(item.createdAt)}</b></div></article>)}</div>:<p className="member-submissions__empty">بعد إرسال نشاطك، ستظهر حالته هنا.</p>}

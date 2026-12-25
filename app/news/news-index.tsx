@@ -27,7 +27,7 @@ const dateTimeFormatter = new Intl.DateTimeFormat('ar-EG', {
 
 const topicOrder: NewsTopic[] = ['خدمات وتنمية', 'الصحة', 'التعليم', 'المجتمع', 'أخبار وحوادث'];
 
-export async function NewsIndex({ page = 1 }: { page?: number }) {
+export async function NewsIndex({ page = 1, initialVillage }: { page?: number; initialVillage?: string }) {
   const feed = await getLocalNews();
   const checkedAt = Date.parse(feed.checkedAt);
   // This async Server Component checks the persisted feed's age on the server.
@@ -156,7 +156,7 @@ export async function NewsIndex({ page = 1 }: { page?: number }) {
           </div>
         ) : null}
 
-        <NewsExplorer items={feed.items} pageItems={pagination.pageItems} start={pagination.startItem} end={pagination.endItem}>
+        <NewsExplorer key={initialVillage} initialVillage={initialVillage} items={feed.items} pageItems={pagination.pageItems} start={pagination.startItem} end={pagination.endItem}>
         {pagination.totalPages > 1 ? (
           <nav className={styles.pagination} aria-label="صفحات أخبار العسيرات">
             {pagination.currentPage > 1 ? (

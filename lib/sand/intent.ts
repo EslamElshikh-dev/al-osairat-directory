@@ -370,16 +370,17 @@ function tokenBelongsToPhrases(token: string, phrases: string[]) {
 
 // Only strip contact requests at the start of the service phrase. Keep
 // numbers in names and words such as «موبايل» in device repair searches.
-function contactRequest(input: string) {
+export function contactRequest(input: string) {
   const words = input.split(' ');
   let start = 0;
   while (start < words.length && (isNoiseToken(words[start]) || words[start] === 'هاتلي')) start++;
   const phrase = words.slice(start).join(' ');
   const match = /^(?:ال)?(?:(?:رقم )?(واتساب|واتس اب|واتس)|(عنوان|خريطه|لوكيشن|موقع)|(رقم(?: التليفون| تليفون| الهاتف| هاتف| الموبايل| موبايل)?|ارقام|تليفون|تلفون|هاتف))(?= |$)/u.exec(phrase);
-  if (!match || /^ \d/.test(phrase.slice(match[0].length))) return { text: input };
+  if (!match || /^ \d/.test(phrase.slice(match[0].length))) return { text: input, prefixLength: 0 };
   const contact: SandRoutePlan['contact'] = match[1] ? 'whatsapp' : match[2] ? 'map' : 'call';
-  words.splice(start, match[0].split(' ').length);
-  return { text: words.filter(token => token !== 'هاتلي').join(' '), contact };
+  const length = match[0].split(' ').length;
+  words.splice(start, length);
+  return { text: words.filter(token => token !== 'هاتلي').join(' '), contact, prefixLength: start + length };
 }
 
 function singleMessagePlan(message: string, villages: VillageLike[]) {

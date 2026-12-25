@@ -5,6 +5,9 @@ import { categories, categoryById, villages } from '@/lib/data';
 import {
   canonicalizeDirectoryQuery,
   queryDirectoryListings,
+  readDirectoryParams,
+  createDirectoryHref,
+  normalizeDirectoryContact,
 } from '@/lib/directory-query';
 import { getPublicDirectoryListings } from '@/lib/public-directory';
 import { isFallbackScope } from '@/lib/seo-growth';
@@ -27,6 +30,10 @@ const corePages = [
   { title: 'مدونة العسيرات', subtitle: 'مقالات ومحتوى محلي عن المركز وقراه', href: '/blog', badge: 'صفحة' },
   { title: 'أرقام الطوارئ', subtitle: 'أرقام الطوارئ والخدمات المهمة', href: '/emergency', badge: 'خدمة' },
   { title: 'الخدمات المتخصصة', subtitle: 'صفحات بحث متخصصة ببيانات كافية', href: '/services', badge: 'صفحة' },
+  { title: 'أضف نشاطك أو صحح بياناته', subtitle: 'إضافة نشاط وتصحيح رقم أو عنوان', href: '/contribute', badge: 'مساهمة' },
+  { title: 'وظائف سوهاج والعسيرات', subtitle: 'فرص عمل وباحثون عن شغل', href: '/jobs#opportunities', badge: 'وظائف' },
+  { title: 'أخبار العسيرات', subtitle: 'تغطيات القرى والمركز', href: '/news#latest-news', badge: 'أخبار' },
+  { title: 'مجتمع العسيرات', subtitle: 'تقييمات أهل البلد والردود', href: '/community#activity', badge: 'المجتمع' },
 ];
 
 function searchable(...values: Array<string | undefined>) {
@@ -59,10 +66,12 @@ export async function GET(request: Request) {
       return NextResponse.json({query,items,total:items.length});
     }
     const allListings = await getPublicDirectoryListings();
-    const listingItems = queryDirectoryListings(allListings, {
-      query, page: 1,
-      village: url.searchParams.get('village') || undefined,
+    const scope = readDirectoryParams({
+      q: query, village: url.searchParams.get('village') || undefined,
       contact: url.searchParams.get('contact') || undefined,
+    });
+    const listingItems = queryDirectoryListings(allListings, {
+      query: scope.q, page: 1, village: scope.village, contact: scope.contact,
     }).items;
 
     const listingResults: SearchItem[] = listingItems.slice(0, 7).map((listing) => ({
@@ -83,7 +92,9 @@ export async function GET(request: Request) {
           kind: 'category',
           title: category.label,
           subtitle: category.description,
-          href: `/directory/${category.id}`,
+          href: createDirectoryHref(`/directory/${category.id}`, {
+            village: scope.village, contact: normalizeDirectoryContact(scope.contact),
+          }),
           badge: 'قسم',
         },
       });

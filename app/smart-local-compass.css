@@ -87,3 +87,74 @@
 }
 @media (max-width: 359px) { .smart-compass { padding: 12px; } .smart-compass__form { grid-template-columns: minmax(0,1fr) 94px; } .smart-compass__heading strong { font-size: .875rem; } .smart-compass__submit { gap: 4px; font-size: .8125rem; } .smart-compass__submit b { display: none; } .smart-compass input::placeholder { font-size: .875rem; } }
 @media (prefers-reduced-motion: reduce) { .smart-compass *, .smart-compass *::before, .smart-compass *::after { scroll-behavior: auto !important; transition: none !important; } }
+
+/* Native radios keep the whole search usable before hydration. */
+.smart-compass__ways {
+  min-width: 0;
+  grid-column: 1 / -1;
+  padding: 4px;
+  margin: 2px 0 0;
+  border: 0;
+  display: grid;
+  grid-template-columns: .75fr 1fr 1.12fr 1fr;
+  gap: 3px;
+  border-radius: 14px;
+  background: #eff3ec;
+}
+.smart-compass__ways label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  gap: 5px;
+  border-radius: 10px;
+  color: #345445;
+  font-size: .82rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+.smart-compass__ways input[type="radio"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  margin: 0;
+}
+.smart-compass__ways label:has(:checked) { background: #174735; color: #fffef7; }
+.smart-compass__ways label:has(:focus-visible) { outline: 3px solid #a68134; outline-offset: 2px; }
+.smart-compass__ways svg { width: 18px; height: 18px; }
+.smart-compass__contribute {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 10px;
+  min-height: 44px;
+  background:#f9efd6;
+  border-radius: 12px;
+  color: #70511c;
+  font-size: .8rem;
+  font-weight: 750;
+}
+.smart-compass--hero .smart-compass__contribute { display: none; }
+.smart-compass--hero .smart-compass__heading { grid-template-columns: 42px minmax(0,1fr); }
+.smart-compass--hero .smart-compass__heading span { display:none; }
+.smart-compass .smart-compass__shortcuts { margin-top: 10px; }
+.smart-compass .smart-compass__shortcuts button { min-height:44px; padding-inline:13px; }
+.smart-compass .smart-compass__shortcuts > div { padding-bottom: 1px; }
+.smart-compass .smart-compass__recent summary { min-height:44px; color:#435d4d; }
+.smart-compass .smart-compass__recent button { min-height:44px; overflow-wrap:anywhere; }
+.smart-compass .smart-compass__recent small { color:#53654f; }
+@media (max-width:760px) {
+  .smart-compass input, .smart-compass select { font-size: 16px; }
+  .smart-compass--catalog .smart-compass__heading { grid-template-columns: minmax(0,1fr) auto; }
+  .smart-compass .smart-compass__seal { display:none; }
+  .smart-compass--hero .smart-compass__heading { grid-template-columns: 1fr; padding-bottom: 9px; }
+  .smart-compass__ways label { font-size: .75rem; }
+}
+@media (max-width:430px) {
+  .smart-compass__ways svg { display:none; }
+  .smart-compass .smart-compass__heading strong { font-size: .87rem; }
+}

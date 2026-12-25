@@ -1,5 +1,5 @@
 import { categories, villages } from '@/lib/data';
-import { canonicalizeDirectoryQuery, queryDirectoryListings } from '@/lib/directory-query';
+import { canonicalizeDirectoryQuery, queryDirectoryListings, resolveDirectoryIntent } from '@/lib/directory-query';
 import type { DirectoryCategory, DirectoryListing } from '@/lib/types';
 
 export type SearchGapCandidate = {
@@ -64,17 +64,20 @@ function validCategory(value: string): DirectoryCategory | '' {
 export function inferCategory(term: string, explicit: string) {
   const selected = validCategory(explicit);
   if (selected) return selected;
-  const normalized = canonicalizeDirectoryQuery(term);
+  const normalized = canonicalizeDirectoryQuery(resolveDirectoryIntent(term).q);
   return categoryRules.find((rule) => rule.pattern.test(normalized))?.category || '';
 }
 
 function inferVillage(term: string, explicit: string) {
   if (explicit && explicit !== 'all' && villages.some((item) => item.name === explicit)) return explicit;
+  const exact = resolveDirectoryIntent(term).village;
+  if (exact) return exact;
   const normalized = canonicalizeDirectoryQuery(term);
   if (!normalized) return '';
 
   const direct = villages
     .filter((item) => item.name !== 'مركز العسيرات')
+    .sort((a, b) => b.name.length - a.name.length)
     .find((item) => normalized.includes(canonicalizeDirectoryQuery(item.name)));
   if (direct) return direct.name;
 
@@ -154,21 +157,17 @@ export function buildDirectoryDemandIntelligence(
       const categoryLabel = targetCategory
         ? categories.find((item) => item.id === targetCategory)?.shortLabel || targetCategory
         : '';
-      const originalQueryOptions = {
-        category: validCategory(candidate.category) || undefined,
-        village: candidate.village && candidate.village !== 'all' ? candidate.village : undefined,
-        page: 1,
+      const countMatches = (term: string) => {
+        const intent = resolveDirectoryIntent(term, candidate.village);
+        return queryDirectoryListings(allListings, {
+          category: validCategory(candidate.category) || undefined,
+          village: intent.village, query: intent.q, contact: intent.contact,
+        }).total;
       };
-      const directResultCount = queryDirectoryListings(allListings, {
-        ...originalQueryOptions,
-        query: candidate.term,
-      }).total;
+      const directResultCount = countMatches(candidate.term);
       const repairedTerm = repairObviousRepeatedLeadingCharacters(candidate.term);
       const repairedResultCount = directResultCount === 0 && repairedTerm !== candidate.term
-        ? queryDirectoryListings(allListings, {
-            ...originalQueryOptions,
-            query: repairedTerm,
-          }).total
+        ? countMatches(repairedTerm)
         : 0;
       const currentResultCount = Math.max(directResultCount, repairedResultCount);
       const coverage = scopeCount(allListings, targetVillage, targetCategory);

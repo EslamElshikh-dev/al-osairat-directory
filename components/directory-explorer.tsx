@@ -157,7 +157,7 @@ export function DirectoryExplorer({
 
         <nav className="directory-village-rail" aria-label="اختيار سريع للقرية">
           <Link
-            href={createDirectoryHref(pathname, { query, village: 'all', vehicle, destination, contact })}
+            href={`${createDirectoryHref(pathname, { query, village: 'all', vehicle, destination, contact })}#reach-options`}
             className={village === 'all' ? 'is-active' : undefined}
             aria-current={village === 'all' ? 'page' : undefined}
           >
@@ -166,7 +166,7 @@ export function DirectoryExplorer({
           {quickVillages.map((item) => (
             <Link
               key={item.slug}
-              href={createDirectoryHref(pathname, { query, village: item.name, vehicle, destination, contact })}
+              href={`${createDirectoryHref(pathname, { query, village: item.name, vehicle, destination, contact })}#reach-options`}
               className={village === item.name ? 'is-active' : undefined}
               aria-current={village === item.name ? 'page' : undefined}
             >
@@ -219,8 +219,8 @@ export function DirectoryExplorer({
 
       <section id="reach-options" className={reach.panel} aria-label="تصفية حسب وسيلة الوصول">
         <div className={reach.heading}>
-          <strong>عايز توصل إزاي؟</strong>
-          <Link prefetch={false} href="/account#business-submissions">+ أضف نشاطك</Link>
+          <strong>{hasActiveFilter ? [query, activeVillage?.name, category && categories.find(item => item.id === category)?.shortLabel].filter(Boolean).join(' · ') || 'طريقة التواصل' : 'عايز توصل إزاي؟'}</strong>
+          <Link prefetch={false} href="/contribute">أضف أو صحّح نشاط</Link>
         </div>
         <nav className={reach.choices} aria-label="طرق التواصل والموقع">
           {contactOptions.map(({ value, label }) => (
@@ -236,13 +236,19 @@ export function DirectoryExplorer({
             </Link>
           ))}
         </nav>
+        {hasActiveFilter && (
+          <div className={reach.summary}>
+            <span role="status">{result.total.toLocaleString('ar-EG')} نتيجة</span>
+            <a href="#directory-search">تعديل البحث</a>
+          </div>
+        )}
         {contact === 'whatsapp' && <small>الروابط لأرقام موبايل. تفعيل واتساب على الرقم يرجع لصاحب النشاط.</small>}
       </section>
 
       {result.items.length ? (
         <>
           <div className="listing-grid listing-grid--discovery">
-            {result.items.map((listing) => <ListingCard key={listing.id} listing={listing} />)}
+            {result.items.map((listing) => <ListingCard key={listing.id} listing={listing} showContact={contact === 'call'} />)}
           </div>
 
           {result.totalPages > 1 && (
@@ -250,14 +256,7 @@ export function DirectoryExplorer({
               {result.page > 1 && (
                 <Link
                   className="button button--ghost"
-                  href={createDirectoryHref(pathname, {
-                  contact,
-                    query,
-                    village,
-                    vehicle,
-                    destination,
-                    page: result.page - 1,
-                  })}
+                  href={`${createDirectoryHref(pathname, { query, village, vehicle, destination, contact, page: result.page - 1 })}#reach-options`}
                   rel="prev"
                 >
                   السابق
@@ -272,7 +271,7 @@ export function DirectoryExplorer({
                     {showGap && <span className="pagination-gap" aria-hidden="true">…</span>}
                     <Link
                       className={`button ${page === result.page ? 'button--primary' : 'button--soft'}`}
-                      href={createDirectoryHref(pathname, { query, village, vehicle, destination, contact, page })}
+                      href={`${createDirectoryHref(pathname, { query, village, vehicle, destination, contact, page })}#reach-options`}
                       aria-current={page === result.page ? 'page' : undefined}
                     >
                       {page.toLocaleString('ar-EG')}
@@ -284,14 +283,7 @@ export function DirectoryExplorer({
               {result.page < result.totalPages && (
                 <Link
                   className="button button--ghost"
-                  href={createDirectoryHref(pathname, {
-                  contact,
-                    query,
-                    village,
-                    vehicle,
-                    destination,
-                    page: result.page + 1,
-                  })}
+                  href={`${createDirectoryHref(pathname, { query, village, vehicle, destination, contact, page: result.page + 1 })}#reach-options`}
                   rel="next"
                 >
                   التالي
@@ -313,7 +305,7 @@ export function DirectoryExplorer({
             )}
             {query && village !== 'all' && (
               <Link
-                href={createDirectoryHref(pathname, { query, village: 'all', vehicle, destination, contact })}
+                href={`${createDirectoryHref(pathname, { query, village: 'all', vehicle, destination, contact })}#reach-options`}
                 className="button button--primary"
               >
                 ابحث عن «{query}» في كل العسيرات
@@ -333,7 +325,7 @@ export function DirectoryExplorer({
             )}
             <Link href="/directory" className="button button--ghost">كل الدليل</Link>
             {query && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${query} ${village !== 'all' ? village : 'مركز العسيرات'} سوهاج`)}`} target="_blank" rel="noopener noreferrer" className="button button--soft">ابحث على خرائط Google ↗</a>}
-            <Link href="/account#business-submissions" className="button button--ghost">تعرف نشاط مناسب؟ أضفه للدليل</Link>
+            <Link href="/contribute" className="button button--ghost">تعرف نشاط مناسب؟ أضفه للدليل</Link>
           </div>
           {query && <small>نتائج الخرائط مصدر خارجي؛ تحقق من بيانات النشاط قبل التواصل. السجلات المنشورة هنا تُراجع قبل اعتمادها.</small>}
         </div>

@@ -80,3 +80,6 @@
 @media (max-width: 359px) {
   .choices [data-contact-icon] { display: none; }
 }
+.heading strong { overflow-wrap:anywhere; min-width:0; }
+.summary { display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:.85rem; }
+.summary a { display:inline-flex; align-items:center; min-height:44px; padding:6px 12px; color:#124e39; font-weight:800; background:#fff; border:1px solid var(--line); border-radius:10px; }

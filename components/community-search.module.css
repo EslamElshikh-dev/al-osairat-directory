@@ -1,0 +1,11 @@
+.search { display:flex; flex-wrap:wrap; align-items:end; gap:14px; padding:18px; border:1px solid #d1dfd3; background:#f3f7ee; border-radius:18px; margin-bottom:16px; color:#153e31; font-size:.9rem; }
+.search label { display:grid; flex:1 1 280px; gap:7px; min-width:0; font-weight:750; }
+.search input,.search button { border:1px solid #bdcfc2; padding:10px 14px; border-radius:12px; font:inherit; min-height:48px; color:inherit; background:white; }
+.search input { min-width:0; width:100%; font-size:1rem; font-weight:500; }
+.search strong { min-height:48px; display:flex; align-items:center; }
+.search button { cursor:pointer; color:white; background:#174633; font-weight:750; }
+.search :is(button,input):focus-visible { outline:3px solid #a4812e; outline-offset:3px; }
+@media (max-width:560px) {
+  .search { padding:14px; justify-content:space-between; gap:8px; }
+  .search label { flex-basis:100%; }
+}

@@ -1,7 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { rememberListingCorrection } from '@/lib/auth/member-return';
+import { ensureClientSession } from './auth/client-session';
 import type { FormEvent } from 'react';
 
 type ReportType = 'wrong_info' | 'closed' | 'duplicate' | 'phone' | 'location' | 'hours' | 'other';
@@ -24,6 +26,29 @@ export function ListingReport({ listingId, listingTitle, missingPhone, missingMa
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [needsLogin, setNeedsLogin] = useState(false);
+
+  useEffect(() => {
+    const reveal = () => {
+      if (window.location.hash !== '#correct-data') return;
+      setOpen(true);
+      document.getElementById('correct-data')?.scrollIntoView({ block: 'start' });
+    };
+    const frame = requestAnimationFrame(reveal);
+    window.addEventListener('hashchange', reveal);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('hashchange', reveal);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    void ensureClientSession().then(user => {
+      if (active) setNeedsLogin(!user);
+    }).catch(() => { /* The server still checks login on submission. */ });
+    return () => { active = false; };
+  }, [open]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -56,7 +81,7 @@ export function ListingReport({ listingId, listingTitle, missingPhone, missingMa
   }
 
   return (
-    <div className={`listing-report${open ? ' is-open' : ''}`}>
+    <div id="correct-data" className={`listing-report${open ? ' is-open' : ''}`}>
       <button
         type="button"
         className="listing-report__toggle"
@@ -80,8 +105,14 @@ export function ListingReport({ listingId, listingTitle, missingPhone, missingMa
         <form className="listing-report__panel" onSubmit={submit}>
           <div className="listing-report__intro">
             <strong>تصحيح بيانات «{listingTitle}»</strong>
-            <p>اكتب البيانات العامة للنشاط ومصدرها. بنراجع اقتراحك قبل النشر، وإرسال الطلب يحتاج تسجيل الدخول.</p>
+            <p>اكتب المعلومة الصحيحة ومصدرها. بنراجع الاقتراح قبل النشر، والإرسال بيحتاج حساب ببريد مؤكد.</p>
           </div>
+
+          {needsLogin && (
+            <Link className="button button--soft" prefetch={false} href="/account/login" onClick={rememberListingCorrection}>
+              سجّل دخولك الأول عشان ترجع للتصحيح
+            </Link>
+          )}
 
           <label>
             <span>نوع المشكلة</span>
@@ -97,16 +128,18 @@ export function ListingReport({ listingId, listingTitle, missingPhone, missingMa
               maxLength={1200}
               value={details}
               onChange={(event) => setDetails(event.target.value)}
-              placeholder="مثال: رقم الهاتف المنشور قديم، والرقم الصحيح هو... أو النشاط انتقل من هذا العنوان..."
+              placeholder={reportType === 'phone' ? 'رقم النشاط الصحيح ومصدره، زي اللافتة أو الصفحة الرسمية'
+                : reportType === 'hours' ? 'أيام العمل وساعات الفتح والقفل ومصدر المعلومة'
+                : reportType === 'location' ? 'العنوان الصحيح، القرية وأقرب علامة واضحة أو رابط الخريطة'
+                : 'اكتب التصحيح المقترح ووضح عرفت المعلومة منين'}
               required
             />
-            <small>{details.length}/1200</small>
+            <small>{details.trim().length < 8 ? 'اكتب ٨ حروف على الأقل' : `${details.length.toLocaleString('ar-EG')} / ١٢٠٠`}</small>
           </label>
 
           {error && (
             <div className="listing-report__feedback is-error" role="alert">
               <span>{error}</span>
-              {needsLogin && <Link href="/account">تسجيل الدخول</Link>}
             </div>
           )}
           {message && <div className="listing-report__feedback is-success" role="status">{message}</div>}
