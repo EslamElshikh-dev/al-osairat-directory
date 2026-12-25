@@ -1,6 +1,6 @@
 import { normalizeDirectoryText, toAsciiDigits } from './directory-text';
 import { requestedService, specialtyRank } from './directory-specialties';
-import { identifyLocality, isListingInLocality } from './directory-places';
+import { identifyLocality, isListingInLocality, namedLocality } from './directory-places';
 import { hasListingMap, phoneHref, whatsappHref } from './site';
 import { villages } from './data/base';
 import { contactRequest } from './sand/intent';
@@ -45,6 +45,8 @@ const synonymGroups = [
   ['معهد', 'معاهد', 'المعهد', 'المعاهد'],
   ['اسنان', 'dentist', 'dental'],
   ['اطفال', 'طفل'],
+  ['جمعيه', 'الجمعيه'],
+  ['زراعيه', 'الزراعيه'],
 ];
 
 const synonymMap = new Map<string, string>();
@@ -127,7 +129,7 @@ function tokenMatchRatio(value: string, queryTokens: string[]) {
       (candidate) =>
         candidate === queryToken
         || meaningfulPartialMatch(candidate, queryToken)
-        || editDistanceAtMostOne(candidate, queryToken),
+        || (editDistanceAtMostOne(candidate, queryToken) && !namedLocality(queryToken)),
     ),
   ).length;
   return matched / queryTokens.length;
@@ -136,6 +138,10 @@ function tokenMatchRatio(value: string, queryTokens: string[]) {
 function fieldRelevance(value: string, normalizedQuery: string, queryTokens: string[], weight: number) {
   if (!value) return 0;
   if (value === normalizedQuery) return weight * 1.45;
+  // A short name like طه must not match the ending of شرطة or خياطة.
+  if (normalizedQuery.length < MIN_PARTIAL_TOKEN_LENGTH && /^[\p{Script=Arabic}]+$/u.test(normalizedQuery)) {
+    return value.split(' ').includes(normalizedQuery) ? weight : 0;
+  }
   if (value.startsWith(`${normalizedQuery} `) || value.startsWith(normalizedQuery)) return weight * 1.25;
   if (value.includes(normalizedQuery)) return weight * 1.1;
 
@@ -172,7 +178,7 @@ export function directorySearchRelevance(listing: DirectoryListing, query: strin
 }
 
 // A landmark in an address or a generic category must not imply a service.
-const tradeRequest = /^(?:ال)?(?:سباك|سباكين|نجار|نجارين|كهربايي)(?: |$)/;
+const tradeRequest = /^(?:سباك|نجار)(?: |$)/;
 const categoryIntents = new Map<string, DirectoryCategory>([
   ['صيدليه', 'pharmacies'], ['مدرسه', 'education'], ['مدارس', 'education'],
   ['محامي', 'lawyers'], ['مطعم', 'restaurants'], ['دكتور', 'doctors'],
@@ -422,17 +428,32 @@ export function queryDirectoryListings(
   const local = identifyLocality(input, normalizedVillage);
   const rawQuery = local ? local.service : input;
   const specialty = requestedService(rawQuery);
-  const needsTradesperson = tradeRequest.test(normalizeDirectoryText(rawQuery));
+  const barePlace = !local && namedLocality(rawQuery);
   const query = canonicalizeDirectoryQuery(rawQuery).replace(/(^| )في(?= |$)/g, ' ').trim().replace(/ +/g, ' ');
+  // كهرباء also names utilities and supplies. Only an explicit electrician
+  // request should narrow those results to tradespeople.
+  const needsTradesperson = tradeRequest.test(query)
+    || /^(?:ال)?كهربايي(?: |$)/.test(normalizeDirectoryText(rawQuery));
+  const clipped = rawQuery.length === 100 && query.length >= 80;
   const ranked: Array<{ listing: DirectoryListing; rank: number }> = [];
   for (const listing of allListings) {
     if (options.excludeEmergency && listing.category === 'emergency') continue;
     if (options.category && listing.category !== options.category) continue;
     if (normalizedVillage && listing.village !== normalizedVillage) continue;
     if (local && (local.conflict || !isListingInLocality(listing, local.place))) continue;
-    if (rawQuery && !specialty && !matchesSearch(listing, query, needsTradesperson)) continue;
+    // Avoid moving a search from صبرة to جبرة on a one-letter edit.
+    // A bare name may identify a business or owner as well as an address.
+    const inPlace = barePlace && isListingInLocality(listing, barePlace);
+    if (barePlace && !inPlace && ![listing.title, listing.subCategory].some(value =>
+      (' ' + normalizedField(value) + ' ').includes(' ' + query + ' '))) continue;
+
+    // The shared 100-character limit may bisect the last word of a copied
+    // specialty. Only accept the full prefix of a public identity field.
+    const copied = clipped && [listing.title, listing.subCategory].some(value =>
+      normalizedField(value).startsWith(query));
+    if (rawQuery && !specialty && !copied && !inPlace && !matchesSearch(listing, query, needsTradesperson)) continue;
     const rank = specialty ? specialtyRank(listing, specialty, rawQuery)
-      : query ? directorySearchRelevance(listing, query) : 0;
+      : query ? Math.max(inPlace ? 18 : 0, directorySearchRelevance(listing, query)) : 0;
     if (query && !rank) continue;
     const available = {
       all: true,

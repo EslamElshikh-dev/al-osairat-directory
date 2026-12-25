@@ -1,6 +1,6 @@
 import { categories } from './data/base';
 import { contributionHref, contributionScope } from './directory-contribution';
-import { identifyLocality } from './directory-places';
+import { identifyLocality, namedLocality } from './directory-places';
 import { createDirectoryHref, queryDirectoryListings, type DirectoryContact } from './directory-query';
 import { requestedService } from './directory-specialties';
 import type { DirectoryCategory, DirectoryListing } from './types';
@@ -14,7 +14,13 @@ type Scope = {
 // original zero and from the search analytics, including on transport pages.
 export function recoveryOptions(listings: DirectoryListing[], scope: Scope) {
   const { query, village, category, contact, vehicle, destination } = scope;
-  const local = identifyLocality(query, village);
+  const explicit = identifyLocality(query, village);
+  // A bare name here is only a proposed alternative after a zero, never
+  // a reason to change the original search or its count.
+  const possible = !explicit ? namedLocality(query) : undefined;
+  const local = explicit ?? (possible ? {
+    place: possible, service: '', conflict: village !== 'all' && village !== possible.village,
+  } : undefined);
   const service = local ? local.service : query;
   const area = local?.place.village || village;
   const specialty = requestedService(service);
@@ -53,5 +59,26 @@ export function recoveryOptions(listings: DirectoryListing[], scope: Scope) {
       }
     }
   }
-  return { local, links, specialty, related, invitation, contribute: contributionHref(invitation) };
+  // Offer the parent village as a separate, labelled scope. Each link
+  // keeps the chosen contact filter and lands on a non-empty result.
+  const nearby = local && !service && !category && !local.conflict
+    ? villageOptions(listings, area, contact) : [];
+  return {
+    local, possible: Boolean(possible), links, specialty, nearby, related, invitation,
+    contribute: contributionHref(invitation),
+  };
+}
+
+function villageOptions(listings: DirectoryListing[], village: string, contact: DirectoryContact) {
+  const rows = listings.filter(item => item.village === village);
+  const priority: DirectoryCategory[] = [
+    'pharmacies', 'doctors', 'government', 'crafts', 'education', 'shops', 'transport', 'restaurants', 'worship',
+  ];
+  return priority.flatMap(category => {
+    const total = queryDirectoryListings(rows, { category, village, contact }).total;
+    const label = categories.find(item => item.id === category)?.shortLabel;
+    if (!total || !label) return [];
+    return [{ category, label, total,
+      href: createDirectoryHref('/directory/' + category, { village, contact }) + '#reach-options' }];
+  }).slice(0, 4);
 }

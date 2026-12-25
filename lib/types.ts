@@ -40,6 +40,7 @@ export interface DirectoryListing {
   googleMapsPlusCode?: string;
   googleMapsUrl?: string;
   websiteUrl?: string;
+  publication?: { name: string; url: string; date: string };
   imagePaths?: string[];
   lastUpdatedAt?: string;
 }

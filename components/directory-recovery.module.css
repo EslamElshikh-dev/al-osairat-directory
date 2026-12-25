@@ -22,3 +22,30 @@
 .invite a{background:#f7d893;color:#173e31;width:100%;justify-content:space-between;margin-block-start:7px}
 @media(max-width:760px){.panel{grid-template-columns:minmax(0,1fr);border-radius:18px}.body,.invite{gap:9px}.invite>svg{display:none}.routes a{padding-inline:11px}}
 .routes a span{min-width:0;overflow-wrap:anywhere}
+
+.nearby {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+.nearby a {
+  padding: 11px 12px;
+  border-radius: 13px;
+  border: 1px solid #d2e2d5;
+  background: white;
+  color: #174c3a;
+  min-width: 0;
+  font-size: .87rem;
+}
+.nearby a:hover { border-color: #508068; background: #f5faf2; }
+.nearby :global(.category-visual) { width: 34px; height: 34px; border-radius: 11px; flex: none; }
+.nearby b { margin-inline-start: auto; color: #82601c; font-variant-numeric: tabular-nums; }
+@media (max-width: 550px) {
+  .nearby { gap: 6px; }
+  .nearby a { gap: 6px; padding: 7px; font-size: .79rem; }
+  .nearby :global(.category-visual) { width: 28px; height: 28px; border-radius: 9px; }
+}
+@media (max-width: 359px) {
+  .nearby :global(.category-visual) { display: none; }
+}
