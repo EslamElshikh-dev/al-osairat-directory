@@ -1,3 +1,4 @@
+import { localityCoverage } from '@/lib/directory-places';
 import { adminJson, adminRestHeaders, resolveAdminSession } from '@/lib/auth/admin-server';
 import { SUPABASE_URL } from '@/lib/auth/supabase-rest';
 import { reportParams, reviewGap, type AudienceReport } from '@/lib/admin-audience';
@@ -24,10 +25,11 @@ export async function GET(request: Request) {
     if (!response.ok) return adminJson({ error: 'تعذر تحميل قياس الزيارات والبحث.' }, session, 503);
     const report: AudienceReport = await response.json();
     const gaps = report.gaps.filter(gap => safeAnalyticsTerm(gap.query));
-    const listings = gaps.length ? await getPublicDirectoryListings(true).catch(() => null) : null;
+    const listings = await getPublicDirectoryListings(true).catch(() => null);
     return adminJson({
       ...report,
       popular: report.popular.filter(term => safeAnalyticsTerm(term.query)),
+      coverage: listings?.length ? localityCoverage(listings, params.p_village) : null,
       gaps: gaps.map(gap => reviewGap(gap, listings)),
     }, session);
   } catch {

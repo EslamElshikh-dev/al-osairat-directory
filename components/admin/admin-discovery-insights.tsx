@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
+import Link from 'next/link';
+import { ContributionInvite, CoverageReport } from './admin-coverage';
 import { StreamedAnchor } from '@/components/streamed-anchor';
 import type { Dashboard, Phrase, ReviewedGap } from '@/lib/admin-audience';
 import { categories, villages } from '@/lib/data/base';
@@ -118,11 +120,11 @@ function GapList({ data }: { data: Dashboard }) {
   const [keyword, setKeyword] = useState('');
   const [status, setStatus] = useState('open');
   const normalized = normalizeDirectoryText(keyword);
-  const open = (g: ReviewedGap) => g.status !== 'resolved' && g.status !== 'unknown';
+  const open = (g: ReviewedGap) => g.status !== 'resolved' && g.status !== 'unknown' && g.status !== 'resource';
   const gaps = data.gaps.filter(g => (status === 'all' || (status === 'open' ? open(g) : g.status === status))
     && normalizeDirectoryText([g.query, g.service, phraseLabel(g)].join(' ')).includes(normalized));
   const labels = {
-    open: 'لسه بدون نتائج', resolved: 'بقى لها نتائج', unknown: 'تعذّر الفحص', all: 'الكل',
+    open: 'لسه بدون نتائج', resolved: 'بقى لها نتائج', resource: 'سجل العائلات', unknown: 'تعذّر الفحص', all: 'الكل',
   };
   const targets = data.gaps.filter(open);
   const priorities = targets.filter(g => g.missedVisitors > 1);
@@ -149,7 +151,11 @@ function GapList({ data }: { data: Dashboard }) {
       <div><b>{n(g.missedVisitors)} متصفح · {n(g.missed)} بلا نتيجة</b>
         <small>{g.missedVisitors < 2 ? 'إشارة من متصفح واحد' : 'اتكررت من أكتر من متصفح'}</small></div>
       <div>{g.message}{g.current ? ' (' + n(g.current) + ')' : ''}</div>
-      <a href={g.href} target="_blank" rel="noopener" aria-label={'مراجعة نتائج ' + g.query + ' في نافذة جديدة'}>جرّب البحث ↗</a>
+      <div className={styles.steps}>
+        <a href={g.href} target="_blank" rel="noopener" aria-label={'مراجعة نتائج ' + g.query + ' في نافذة جديدة'}>جرّب البحث ↗</a>
+        {g.status === 'resource' && <Link prefetch={false} href="/blog/famous-families-al-osairat">افتح السجل</Link>}
+        {g.invitation && <ContributionInvite key={g.href} scope={g.invitation} />}
+      </div>
     </li>)}</ol> : <p className={styles.empty}>مفيش عبارات مطابقة للاختيار الحالي.</p>}
     <p className={styles.note}>الترتيب حسب عدد المتصفحات اللي ما لقتش نتيجة، ثم عدد المحاولات. الفحص بيستخدم بيانات الدليل الحالية وبيشمل أول ٦٠ عبارة بفلتراتها. فلاتر التواصل والنقل القديمة ممكن تكون غير متاحة.</p>
   </section>;
@@ -175,6 +181,7 @@ function Demand({ data }: { data: Dashboard }) {
     </div>
     <p className={styles.note}>صنّفنا {n(s.classified)} من {n(s.searches)} بحث حسب الكلمات الدالة على الخدمة. الأسماء والعبارات غير الواضحة بتفضل في قائمة البحث. القرية هي المطلوبة في البحث أو التابعة لها المنطقة، وممكن نفس المتصفح يبحث عن أكتر من خدمة أو قرية.</p>
     <GapList data={data} />
+    <CoverageReport rows={data.coverage} />
     <Table title="أكثر عبارات البحث تداولًا" columns={['العبارة', 'نطاق البحث', ...columns]}
       rows={data.popular.map(t => [<bdi key="phrase">{t.query}</bdi>, phraseLabel(t), n(t.visitors), n(t.searches), n(t.missed)])} />
     <a href="#directory-intelligence" className={styles.next}>راجع أداء كل نشاط وخطة جمع البيانات ←</a>

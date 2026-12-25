@@ -1,10 +1,13 @@
+import { contributionHref } from '../directory-contribution';
+
 const RETURN_KEY = 'osairat.memberReturn';
 const SUBMISSION_DESTINATION = '/account#business-submissions';
 
 export function rememberMemberReturnFromHash() {
   try {
     if (window.location.hash === '#business-submissions') {
-      window.sessionStorage.setItem(RETURN_KEY, SUBMISSION_DESTINATION);
+      const scope = Object.fromEntries(new URLSearchParams(window.location.search));
+      window.sessionStorage.setItem(RETURN_KEY, contributionHref(scope, true));
     }
   } catch {
     // Private browsing may disable session storage; normal account navigation still works.
@@ -33,6 +36,10 @@ export function consumeMemberReturn() {
     window.sessionStorage.removeItem(RETURN_KEY);
     if (destination?.startsWith('correct:')) return correctionDestination(destination.slice(8)) || '/account';
     if (destination === SUBMISSION_DESTINATION) return destination;
+    if (destination?.startsWith('/account?') && destination.endsWith('#business-submissions')) {
+      const params = new URLSearchParams(destination.slice(9, -'#business-submissions'.length));
+      return contributionHref(Object.fromEntries(params), true);
+    }
   } catch {
     // Continue to the account overview when storage is unavailable.
   }

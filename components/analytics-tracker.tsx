@@ -315,7 +315,7 @@ export function AnalyticsTracker() {
       const target = event.target as Element | null;
       const link = target?.closest('a[href]') as HTMLAnchorElement | null;
       if (!link) return;
-      if (!event.ctrlKey && !event.metaKey && !event.shiftKey && link.closest('.smart-compass, .explorer')) {
+      if (!event.ctrlKey && !event.metaKey && !event.shiftKey && link.closest('.smart-compass, .explorer, [data-locality-search]')) {
         markSearchIntent(link.href, event.isTrusted);
       }
 

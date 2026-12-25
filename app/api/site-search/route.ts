@@ -1,3 +1,6 @@
+import { identifyLocality } from '@/lib/directory-places';
+import { requestedService, requestedServices } from '@/lib/directory-specialties';
+import { contributionHref } from '@/lib/directory-contribution';
 import { isFamilyQuery, searchFamilyRegistry } from '@/lib/family-search';
 import { NextResponse } from 'next/server';
 import { blogArticles } from '@/lib/blog-published';
@@ -83,6 +86,32 @@ export async function GET(request: Request) {
     }));
 
     const navigationCandidates: Array<{ score: number; item: SearchItem }> = [];
+    const local = identifyLocality(scope.q || '', scope.village);
+    const specialty = requestedService(local?.service ?? scope.q ?? '');
+    if (local) {
+      const place = local.place;
+      navigationCandidates.push({
+        score: 300,
+        item: {
+          kind: 'locality', title: place.name, badge: 'نجع / تابع',
+          subtitle: local.conflict ? 'تابع لقرية ' + place.village + ' · تغيير نطاق البحث'
+            : place.village + (listingMatches.total ? ' · عرض النتائج' : ' · استكشف خدمات القرية أو أضف نشاطًا'),
+          href: createDirectoryHref('/directory', {
+            query: scope.q, village: place.village, contact: normalizeDirectoryContact(scope.contact),
+          }) + '#reach-options',
+        },
+      });
+    }
+    if (specialty && !listingMatches.total) {
+      navigationCandidates.push({
+        score: 220,
+        item: {
+          kind: 'page', title: 'أضف نشاطك في ' + requestedServices[specialty].label, badge: 'مساهمة',
+          subtitle: 'مفيش نتيجة مطابقة للاختيار ده. الإضافة بتمر بالمراجعة قبل النشر.',
+          href: contributionHref({ service: specialty, village: local?.place.village || scope.village, locality: local?.place.name }),
+        },
+      });
+    }
 
     for (const category of categories) {
       const score = relevance(searchable(category.label, category.shortLabel, category.description), normalizedQuery);
@@ -113,6 +142,7 @@ export async function GET(request: Request) {
         },
       });
 
+      if (local || (scope.village && scope.village !== 'all' && scope.village !== village.name)) continue;
       for (const locality of village.localities) {
         const localityScore = relevance(searchable(locality), normalizedQuery);
         if (localityScore) navigationCandidates.push({
@@ -121,7 +151,8 @@ export async function GET(request: Request) {
             kind: 'locality',
             title: locality,
             subtitle: `نجع أو تابع لقرية ${village.name} في مركز العسيرات`,
-            href: `/villages/${encodeURIComponent(village.slug)}#localities`,
+            href: createDirectoryHref('/directory', { query: locality, village: village.name,
+              contact: normalizeDirectoryContact(scope.contact) }) + '#reach-options',
             badge: 'نجع / تابع',
           },
         });
@@ -178,6 +209,7 @@ export async function GET(request: Request) {
 
     const seen = new Set(listingResults.map((item) => item.href));
     const navigationResults = navigationCandidates
+      .filter(candidate => (!local && !specialty) || candidate.score >= 220)
       .sort((a, b) => b.score - a.score || a.item.title.localeCompare(b.item.title, 'ar'))
       .map(({ item }) => item)
       .filter((item) => {

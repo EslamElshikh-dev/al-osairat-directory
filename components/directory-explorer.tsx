@@ -1,7 +1,12 @@
+import { recoveryOptions } from '@/lib/directory-recovery';
+import { identifyLocality } from '@/lib/directory-places';
+import { contributionHref } from '@/lib/directory-contribution';
+import { requestedService } from '@/lib/directory-specialties';
+import { DirectoryRecovery } from './directory-recovery';
 import { isFamilyQuery } from '@/lib/family-search';
 import Link from 'next/link';
-import { categories, villages, type DirectoryCategory } from '@/lib/data';
-import { contactOptions, canonicalizeDirectoryQuery, createDirectoryHref, type DirectoryQueryResult } from '@/lib/directory-query';
+import { categories, villages, type DirectoryCategory, type DirectoryListing } from '@/lib/data';
+import { contactOptions, createDirectoryHref, type DirectoryQueryResult } from '@/lib/directory-query';
 import { inferCategory } from '@/lib/directory-demand-intelligence';
 import {
   getTransportDestinationLabel,
@@ -30,6 +35,7 @@ export function DirectoryExplorer({
   query = '',
   village = 'all',
   result,
+  catalog,
   pathname,
   transportFilters,
 }: {
@@ -37,6 +43,7 @@ export function DirectoryExplorer({
   query?: string;
   village?: string;
   result: DirectoryQueryResult;
+  catalog: DirectoryListing[];
   pathname: string;
   transportFilters?: { vehicle?: string; destination?: string };
 }) {
@@ -48,9 +55,13 @@ export function DirectoryExplorer({
   const hasActiveFilter = Boolean(query || village !== 'all' || category || hasTransportFilter || contact !== 'all');
   const quickVillages = villages.filter((item) => item.name !== 'مركز العسيرات');
   const activeVillage = village !== 'all' ? villages.find((item) => item.name === village) : undefined;
-  const matchedLocality = query ? villages.find((item) =>
-    item.localities.some((locality) => canonicalizeDirectoryQuery(locality) === canonicalizeDirectoryQuery(query)),
-  ) : undefined;
+  const local = identifyLocality(query, village);
+  const specialty = requestedService(local?.service ?? query);
+  const contribute = contributionHref({
+    village: local?.place.village || village, locality: local?.place.name, category, service: specialty,
+  });
+  const recovery = !result.total && (local || specialty)
+    ? recoveryOptions(catalog, { query, category, village, contact, vehicle, destination }) : null;
   const suggestedCategory = !category && query ? inferCategory(query, '') : '';
 
   return (
@@ -181,7 +192,6 @@ export function DirectoryExplorer({
         </nav>
       </div>
 
-      {isFamilyQuery(query) && <aside className="family-search-route"><strong>بتدور على عائلات العسيرات؟</strong><p>اطّلع على الأسماء والمعلومات الواردة في سجل العائلات المنشور، مع مصادره وملاحظاته.</p><Link href="/blog/famous-families-al-osairat">افتح سجل عائلات العسيرات</Link></aside>}
 
       <div className="results-bar results-bar--premium results-bar--discovery">
         <div className="results-bar__identity">
@@ -226,7 +236,7 @@ export function DirectoryExplorer({
         <StreamedAnchor id="reach-options" />
         <div className={reach.heading}>
           <strong>{hasActiveFilter ? [query, activeVillage?.name, category && categories.find(item => item.id === category)?.shortLabel].filter(Boolean).join(' · ') || 'طريقة التواصل' : 'عايز توصل إزاي؟'}</strong>
-          <Link prefetch={false} href="/contribute">أضف أو صحّح نشاط</Link>
+          <Link prefetch={false} href={contribute}>أضف أو صحّح نشاط</Link>
         </div>
         <nav className={reach.choices} aria-label="طرق التواصل والموقع">
           {contactOptions.map(({ value, label }) => (
@@ -251,6 +261,7 @@ export function DirectoryExplorer({
         {contact === 'whatsapp' && <small>الروابط لأرقام موبايل. تفعيل واتساب على الرقم يرجع لصاحب النشاط.</small>}
       </section>
 
+      {isFamilyQuery(query) && <aside className="family-search-route"><strong>بتدور على عائلات العسيرات؟</strong><p>اطّلع على الأسماء والمعلومات الواردة في سجل العائلات المنشور، مع مصادره وملاحظاته.</p><Link href="/blog/famous-families-al-osairat">افتح سجل عائلات العسيرات</Link></aside>}
       {result.items.length ? (
         <>
           <div className="listing-grid listing-grid--discovery">
@@ -298,6 +309,9 @@ export function DirectoryExplorer({
             </nav>
           )}
         </>
+      ) : recovery ? (
+        <DirectoryRecovery options={recovery} otherContacts={counts.all}
+          resetContact={createDirectoryHref(pathname, { query, village, vehicle, destination }) + '#reach-options'} />
       ) : (
         <div className="empty-state empty-state--premium">
           <span className="empty-state__mark" aria-hidden="true"><BrandMark /></span>
@@ -322,7 +336,6 @@ export function DirectoryExplorer({
                 استكشف {activeVillage.name}
               </Link>
             )}
-            {matchedLocality && <Link href={`/villages/${matchedLocality.slug}#localities`} className="button button--soft">اعرف موقع «{query}» داخل {matchedLocality.name}</Link>}
             {suggestedCategory && <Link href={`/directory/${suggestedCategory}`} className="button button--primary">استكشف قسم {suggestedCategory === 'crafts' ? 'الحرفيين' : categories.find((item) => item.id === suggestedCategory)?.shortLabel || 'الخدمات'}</Link>}
             {category && (
               <Link href={createDirectoryHref(pathname, { village, vehicle, destination })} className="button button--ghost">
@@ -331,7 +344,7 @@ export function DirectoryExplorer({
             )}
             <Link href="/directory" className="button button--ghost">كل الدليل</Link>
             {query && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${query} ${village !== 'all' ? village : 'مركز العسيرات'} سوهاج`)}`} target="_blank" rel="noopener noreferrer" className="button button--soft">ابحث على خرائط Google ↗</a>}
-            <Link href="/contribute" className="button button--ghost">تعرف نشاط مناسب؟ أضفه للدليل</Link>
+            <Link href={contribute} prefetch={false} className="button button--ghost">تعرف نشاط مناسب؟ أضفه للدليل</Link>
           </div>
           {query && <small>نتائج الخرائط مصدر خارجي؛ تحقق من بيانات النشاط قبل التواصل. السجلات المنشورة هنا تُراجع قبل اعتمادها.</small>}
         </div>

@@ -227,6 +227,7 @@ export default async function CategoryPage({
 
       <section id="directory-results" className="shell page-section interior-results-section">
         <DirectoryExplorer
+          catalog={searchableListings}
           category={info.id}
           query={query.q || ''}
           village={query.village || 'all'}

@@ -16,3 +16,4 @@
 .preview p { font-size:.92rem; line-height:1.9; color:#456253; white-space:pre-line; }
 .preview div:empty { display:none; }
 .preview bdi { font-variant-numeric:tabular-nums; }
+.scope { display:grid; gap:5px; background:#eff6ef; border-inline-start:4px solid #357055; border-radius:12px; padding:13px 16px; color:#1a4232; font-size:.9rem; line-height:1.9; }

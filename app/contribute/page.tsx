@@ -2,12 +2,13 @@ import Link from 'next/link';
 import { ActionIcon } from '@/components/action-icon';
 import { StreamedAnchor } from '@/components/streamed-anchor';
 import { categoryById, villages } from '@/lib/data';
+import { contributionHref, contributionLabel, contributionScope, type ContributionParams } from '@/lib/directory-contribution';
 import { findReportable, normalizeLocalText } from '@/lib/local-filters';
 import { buildPageMetadata } from '@/lib/metadata';
 import { getPublicDirectoryListings } from '@/lib/public-directory';
 import styles from './contribute.module.css';
 
-type Props = { searchParams: Promise<{ q?: string | string[]; village?: string | string[] }> };
+type Props = { searchParams: Promise<ContributionParams & { q?: string | string[] }> };
 
 export async function generateMetadata({ searchParams }: Props) {
   return buildPageMetadata({
@@ -23,6 +24,8 @@ export default async function ContributePage({ searchParams }: Props) {
   const q = (Array.isArray(params.q) ? params.q[0] : params.q)?.trim().slice(0, 100) ?? '';
   const choice = Array.isArray(params.village) ? params.village[0] : params.village;
   const village = villages.find(item => item.name === choice)?.name ?? '';
+  const scope = contributionScope({ ...params, village });
+  const hint = contributionLabel(scope);
   const ready = normalizeLocalText(q).length >= 2;
   const results = ready ? findReportable(await getPublicDirectoryListings(), q, village) : [];
   return (
@@ -32,12 +35,20 @@ export default async function ContributePage({ searchParams }: Props) {
         <header className={styles.heading}>
           <span>من أهل البلد، لأهل البلد</span>
           <h1>أضف نشاطك أو صحّح معلومة</h1>
+          {hint && <div className={styles.scope}>
+            <strong>{hint}</strong>
+            <span>ابحث عن اسم النشاط الأول عشان نتجنب التكرار. تقدر تعدّل الاختيارات عند الإضافة.</span>
+            <Link prefetch={false} href={contributionHref(scope, true)}>أضف نشاطك للمراجعة ←</Link>
+          </div>}
           <p>دور بالاسم الأول عشان نتجنّب التكرار. لو لقيت النشاط، تقدر تقترح رقم أو عنوان أو مواعيد أدق.</p>
         </header>
         <div className={styles.layout}>
           <section className={styles.lookup} aria-labelledby="lookup-title">
             <h2 id="lookup-title">النشاط موجود في الدليل؟</h2>
             <form action="/contribute#matches" method="get" role="search" key={JSON.stringify([q, village])}>
+              {scope.locality && <input type="hidden" name="locality" value={scope.locality} />}
+              {scope.category && <input type="hidden" name="category" value={scope.category} />}
+              {scope.service && <input type="hidden" name="service" value={scope.service} />}
               <label>اسم النشاط
                 <input name="q" type="search" placeholder="اكتب الاسم أو جزء منه" defaultValue={q}
                   minLength={2} maxLength={100} required />
@@ -82,7 +93,7 @@ export default async function ContributePage({ searchParams }: Props) {
             <ActionIcon name="add" />
             <h2>نشاطك لسه مش موجود؟</h2>
             <p>جهّز اسم النشاط، نوع الخدمة، رقم التواصل اللي هتنشره ووصف قصير لشغلك. الصورة والعنوان بيساعدوا الناس يعرفوا المكان.</p>
-            <Link prefetch={false} href="/account#business-submissions">أضف نشاطًا جديدًا <ActionIcon name="arrow" /></Link>
+            <Link prefetch={false} href={contributionHref(scope, true)}>أضف نشاطًا جديدًا <ActionIcon name="arrow" /></Link>
             <small>سجّل دخولك وتابع حالة طلبك من «طلباتي». بنراجع الإضافات والتصحيحات قبل النشر.</small>
           </aside>
         </div>

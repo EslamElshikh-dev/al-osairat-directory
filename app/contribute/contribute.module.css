@@ -36,3 +36,7 @@
   .matches article { align-items:stretch; flex-direction:column; }
   .matches article > a { justify-content:center; }
 }
+.scope { display:flex; align-items:center; flex-wrap:wrap; gap:10px 18px; border:1px solid #d8e3cf; border-radius:16px; background:#fffdf7; padding:14px 18px; margin-block:14px; }
+.scope strong { font-size:1.05rem; }
+.scope span { color:#4d6659; font-size:.86rem; line-height:1.9; }
+.scope a { display:inline-flex; align-items:center; min-height:44px; border-radius:10px; background:#1b513e; color:white; font-weight:750; font-size:.88rem; padding:8px 14px; margin-inline-start:auto; }

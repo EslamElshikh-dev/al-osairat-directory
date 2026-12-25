@@ -125,6 +125,7 @@ export default async function DirectoryPage({
 
       <section id="directory-results" className="shell page-section interior-results-section directory-results-v4">
         <DirectoryExplorer
+          catalog={allListings}
           query={params.q || ''}
           village={params.village || 'all'}
           result={result}

@@ -161,6 +161,7 @@ export function SmartLocalCompass({
 
   function openItem(item: SearchItem, trusted: boolean) {
     if (!item.href.startsWith('/') || item.href.startsWith('//')) return;
+    if (item.kind === 'locality') markSearchIntent(item.href, trusted);
     if (item.kind === 'listing') recordSuggestion(selection.current, trusted);
     rememberSearch(item.title, village);
     setFocused(false);
