@@ -45,6 +45,7 @@ export default async function AdminPage({ searchParams }: {
               <a href="#analytics-overview">ملخص الأداء</a>
               <a href="#admin-discovery">الزوار المتفاعلون</a>
               <a href="#admin-demand">الخدمات المطلوبة</a>
+              <a href="#search-actions">ما بعد البحث</a>
               <a href="#data-quality">سلطة البيانات</a>
               <a href="#admin-requests">صندوق المراجعة</a>
               <a href="#admin-members">الأعضاء</a>

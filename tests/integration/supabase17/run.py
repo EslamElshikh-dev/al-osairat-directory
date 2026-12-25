@@ -113,7 +113,7 @@ def main():
             sql(source)
         except subprocess.CalledProcessError as error:
             raise RuntimeError(f"Migration {file.name}: {error.stderr}") from error
-    check("all 82 migrations replay on PostgreSQL 17.6", len(files) == 82)
+    check("all 83 migrations replay on PostgreSQL 17.6", len(files) == 83)
     check("34 application tables have RLS", sql("select count(*)=34 and bool_and(rowsecurity) from pg_tables where schemaname='public';") == "t")
     check("empty install has no invented owner", sql("select count(*) from directory_internal.settings;") == "0")
     subprocess.run([*COMPOSE, "up", "-d", "rest"], check=True)
@@ -161,12 +161,21 @@ def main():
              ('page_view',2,null,null,null,4),
              ('directory_search',2,'خياط',1,'intent',5),
              ('directory_search',2,'جلابية',1,'navigation',6)
-           ) samples(kind,sid,term,results,mode,offset_seconds);""")
+           ) samples(kind,sid,term,results,mode,offset_seconds);
+           update public.directory_analytics_events set origin_search_id=event_id
+             where visitor_id='synthetic_2' and search_kind='intent';
+           insert into public.directory_analytics_events
+             (event_type,visitor_id,session_id,event_id,origin_search_id,source_path,page_url,listing_id,created_at)
+           select 'maps_click',visitor_id,session_id,gen_random_uuid(),event_id,source_path,page_url,
+             'demo_result',created_at+interval '3 seconds'
+           from public.directory_analytics_events where visitor_id='synthetic_2' and search_kind='intent';""")
     replay = request("rest", "rpc/get_usayrat_audience", "POST", audience_args, ot)
     check("only intentional later matches qualify across sessions",
           {g["service"]: g["laterVisitors"] for g in replay["gaps"]} == {"الخياطة والتفصيل": 1, "الجلابيات": 0})
+    check("map from a search result is counted separately from contact",
+          replay["journey"]["searches"] == replay["journey"]["maps"] == 1 and replay["journey"]["contacted"] == 0)
     check("follow-up report excludes raw identifiers",
-          all(prefix not in json.dumps(replay) for prefix in ["synthetic_", "session_"]))
+          all(prefix not in json.dumps(replay) for prefix in ["synthetic_", "session_", "demo_result", "event_id", "origin_search_id"]))
     denied("member cannot enroll as admin", "admin_members", at, "POST", {"user_id": aid})
     private = request("rest", "settings?select=owner_id", token=at, expected=(406,), headers={"Accept-Profile": "directory_internal"})
     check("owner schema is not exposed", private["code"] == "PGRST106")

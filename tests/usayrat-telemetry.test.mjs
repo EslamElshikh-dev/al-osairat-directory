@@ -70,6 +70,27 @@ test('sensitive phrases, private paths, previews and invalid counts never reach 
   assert.equal(writes[1].listing_id,null);
   assert.equal(writes[1].result_count,null);
   assert.ok(!('search_kind' in writes[1]));
+
+  const { listings } = load('../lib/data.ts', import.meta.url);
+  const id=crypto.randomUUID();
+  const post=async changes=>{
+    assert.equal((await send(changes)).status,201);
+    return writes.at(-1).origin_search_id;
+  };
+  const tracked={eventId:id,linkActions:true,resultCount:2};
+  assert.equal(await post(tracked),id);
+  assert.equal(await post({...tracked,searchKind:'suggestion'}),id);
+  for(const extra of [{searchKind:'navigation'},{resultCount:0},{linkActions:false},{searchTerm:'س'}]){
+    assert.equal(await post({...tracked,...extra}),undefined);
+  }
+  const click={eventType:'maps_click',listingId:listings[0].id,originSearchId:id};
+  for(const eventType of ['phone_click','whatsapp_click','maps_click','view_listing']){
+    assert.equal(await post({...click,eventType}),id);
+  }
+  for(const extra of [{eventType:'page_view'},{eventType:'favorite_add'},{eventId:id},{listingId:''},
+    {originSearchId:id+'x'},{originSearchId:123},{originSearchId:'secret'}]){
+    assert.equal(await post({...click,...extra}),undefined);
+  }
 });
 
 test('engagement requires trusted input and ten visible seconds, intent is single-use', t => {

@@ -97,6 +97,49 @@ test('Cairo audience, engagement and service demand stay private and deduplicate
     assert.deepEqual(services.find(s=>s.service==='الجلابيات'),
       {service:'الجلابيات',visitors:2,searches:2,missed:2,missedVisitors:2});
     assert.equal(services.find(s=>s.service==='الخياطة والتفصيل').visitors,4);
+    assert.equal((await run()).journey.searches,0,'older searches have no action coverage');
+
+    const track = async session => (await db.query(`
+      update public.directory_analytics_events set origin_search_id=event_id
+      where session_id=$1 and event_type='directory_search' returning event_id`,['session_'+session])).rows[0].event_id;
+    for (const session of [20,21,26]) await assert.rejects(()=>track(session),e=>e.code==='23514');
+    const action = (id,kind,seconds,visitor=null,session=null) => db.query(`
+      insert into public.directory_analytics_events
+        (event_type,visitor_id,session_id,listing_id,source_path,page_url,created_at,event_id,origin_search_id)
+      select $2,coalesce($4,visitor_id),coalesce($5,session_id),'fixture_listing','/directory',
+        'https://usayrat.online/directory',created_at+make_interval(secs=>$3),gen_random_uuid(),event_id
+      from public.directory_analytics_events where event_id=$1`,[id,kind,seconds,visitor,session]);
+    const suggestion=await track(24), direct=await track(23), ignored=await track(25);
+    await action(suggestion,'view_listing',1);
+    await action(suggestion,'maps_click',2);
+    await action(suggestion,'maps_click',3);
+    await action(direct,'phone_click',5);await action(direct,'phone_click',15);
+    await action(direct,'whatsapp_click',30);
+    await action(ignored,'phone_click',1,'visitor_10');
+    await action(ignored,'maps_click',1,null,'session_23');
+    await action(ignored,'view_listing',600);
+    await action(ignored,'phone_click',-1);
+    await assert.rejects(()=>action(ignored,'favorite_add',1),e=>e.code==='23514');
+    const journey=(await run()).journey;
+    const counts={searches:3,visitors:2,opened:1,maps:1,phone:1,whatsapp:1,contacted:1,direct:1,inactive:1,pending:0};
+    assert.deepEqual(journey,{...counts,services:[{...counts,service:'الخياطة والتفصيل'}]});
+    assert.equal((await run(7,true,'قرية تجريبية',args[3])).journey.searches,0);
+    assert.ok(!JSON.stringify(await run()).includes(suggestion));
+    await add(10,23,90,'/directory','directory_search','خياط',0,'intent','call');
+    assert.equal((await run()).journey.contacted,0,'a later attempt replaces the exact session search');
+    const newId=crypto.randomUUID();
+    const visitor="insert into public.directory_analytics_events(event_type,visitor_id,session_id,event_id,source_path,page_url";
+    const identity="'visitor_anon','session_anon'";
+    await asRole(db,'anon',null,`${visitor}) values ('page_view',${identity},gen_random_uuid(),'/','https://usayrat.online/')`);
+    await asRole(db,'anon',null,`${visitor},search_term,result_count,search_kind,origin_search_id)
+      values ('directory_search',${identity},$1,'/directory','https://usayrat.online/directory','طبيب',3,'intent',$1)`,[newId]);
+    assert.equal((await run()).journey.pending,1);
+    await asRole(db,'anon',null,`${visitor},listing_id,origin_search_id)
+      values ('phone_click',${identity},gen_random_uuid(),'/directory','https://usayrat.online/directory','fixture_listing',$1)`,[newId]);
+    assert.equal((await run()).journey.pending,0);
+    await db.query("update public.directory_analytics_events set source_path='/listing/example' where origin_search_id=$1 and event_type='phone_click'",[newId]);
+    assert.equal((await run()).journey.direct,0);
+    assert.equal((await run()).journey.contacted,1);
 
   } finally {await db.close();}
 });

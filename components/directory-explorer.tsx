@@ -17,6 +17,7 @@ import {
 import { ContactIcon } from './contact-icon';
 import reach from './directory-contact.module.css';
 import { ListingCard } from './listing-card';
+import { DirectoryResults } from './directory-results';
 import { BrandMark } from './brand-mark';
 import { CategoryVisual } from './category-visual';
 import { DirectorySearchTelemetry } from './directory-search-telemetry';
@@ -264,9 +265,9 @@ export function DirectoryExplorer({
       {isFamilyQuery(query) && <aside className="family-search-route"><strong>بتدور على عائلات العسيرات؟</strong><p>اطّلع على الأسماء والمعلومات الواردة في سجل العائلات المنشور، مع مصادره وملاحظاته.</p><Link href="/blog/famous-families-al-osairat">افتح سجل عائلات العسيرات</Link></aside>}
       {result.items.length ? (
         <>
-          <div className="listing-grid listing-grid--discovery">
+          <DirectoryResults from={result.from} to={result.to} total={result.total} quick={hasActiveFilter}>
             {result.items.map((listing) => <ListingCard key={listing.id} listing={listing} showContact={contact === 'call'} />)}
-          </div>
+          </DirectoryResults>
 
           {result.totalPages > 1 && (
             <nav className="detail-actions detail-actions--pagination" aria-label="صفحات نتائج الدليل">

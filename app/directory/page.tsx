@@ -118,7 +118,7 @@ export default async function DirectoryPage({
                 <Link key={category.id} href={`/directory/${category.id}`}>{category.shortLabel}</Link>
               ))}
             </div>
-            <Link href="#directory-results" className="catalog-hero__summary-cta">تصفح كل النتائج ↓</Link>
+            <Link href="#reach-options" className="catalog-hero__summary-cta">تصفح كل النتائج ↓</Link>
           </aside>
         </div>
       </section>
