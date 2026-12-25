@@ -52,6 +52,7 @@ import { nuwairatStGeorgeChurch20260918 } from './nuwairat-st-george-church-2026
 import { awladGhaziSchools20260918 } from './awlad-ghazi-schools-2026-09-18';
 import { awladGabaraAlSiddiqMosque20260918 } from './awlad-gabara-al-siddiq-mosque-2026-09-18';
 import { awladAliCenterServicesScan20260917 } from './awlad-ali-center-services-scan-2026-09-17';
+import { agriculturalServices } from './agricultural-services';
 import { tailoringListings } from './tailoring-2026-12-25';
 
 export * from '../types';
@@ -67,6 +68,7 @@ const rawListings: DirectoryListing[] = [
   ...lawyers,
   ...clerics,
   ...government,
+  ...agriculturalServices,
   ...community,
   ...transport,
   ...emergency,

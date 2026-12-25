@@ -1,5 +1,5 @@
 import { recoveryOptions } from '@/lib/directory-recovery';
-import { identifyLocality } from '@/lib/directory-places';
+import { identifyLocality, namedLocality } from '@/lib/directory-places';
 import { contributionHref } from '@/lib/directory-contribution';
 import { requestedService } from '@/lib/directory-specialties';
 import { DirectoryRecovery } from './directory-recovery';
@@ -58,10 +58,11 @@ export function DirectoryExplorer({
   const activeVillage = village !== 'all' ? villages.find((item) => item.name === village) : undefined;
   const local = identifyLocality(query, village);
   const specialty = requestedService(local?.service ?? query);
+  const possible = !local && namedLocality(query);
   const contribute = contributionHref({
     village: local?.place.village || village, locality: local?.place.name, category, service: specialty,
   });
-  const recovery = !result.total && (local || specialty)
+  const recovery = !result.total && (local || specialty || (possible && !counts.all))
     ? recoveryOptions(catalog, { query, category, village, contact, vehicle, destination }) : null;
   const suggestedCategory = !category && query ? inferCategory(query, '') : '';
 
@@ -262,6 +263,11 @@ export function DirectoryExplorer({
         {contact === 'whatsapp' && <small>الروابط لأرقام موبايل. تفعيل واتساب على الرقم يرجع لصاحب النشاط.</small>}
       </section>
 
+      {possible && counts.all > 0 && <Link className={reach.place} prefetch={false} rel="nofollow"
+        href={createDirectoryHref(pathname, { query: possible.name, village: possible.village, contact, vehicle, destination }) + '#reach-options'}>
+        <span>تقصد منطقة <b>{possible.name}</b> التابعة لقرية {possible.village}؟</span>
+        <strong>ابحث داخلها ←</strong>
+      </Link>}
       {isFamilyQuery(query) && <aside className="family-search-route"><strong>بتدور على عائلات العسيرات؟</strong><p>اطّلع على الأسماء والمعلومات الواردة في سجل العائلات المنشور، مع مصادره وملاحظاته.</p><Link href="/blog/famous-families-al-osairat">افتح سجل عائلات العسيرات</Link></aside>}
       {result.items.length ? (
         <>

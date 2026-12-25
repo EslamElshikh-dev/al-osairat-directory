@@ -31,7 +31,10 @@ export const getPublicDirectoryListings = cache(async function getPublicDirector
   const canonicalListings = await getCanonicalDirectoryListings();
   if (canonicalListings && canonicalSnapshotHasReleaseParity(canonicalListings, releaseListings)) {
     const releaseById = new Map(releaseListings.map(item=>[item.id,item]));
-    return canonicalListings.map(item=>({...item,imagePaths:releaseById.get(item.id)?.imagePaths || item.imagePaths}));
+    return canonicalListings.map(item => {
+      const release = releaseById.get(item.id);
+      return { ...item, imagePaths: release?.imagePaths || item.imagePaths, publication: release?.publication };
+    });
   }
 
   return releaseListings;

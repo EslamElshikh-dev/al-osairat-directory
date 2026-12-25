@@ -21,6 +21,13 @@ export const directoryLocalities: DirectoryLocality[] = villages.flatMap(village
 const names = directoryLocalities.flatMap(place => place.aliases.map(alias => ({ alias, place })))
   .sort((a, b) => b.alias.length - a.alias.length);
 
+// A bare name can also belong to a person. Offer the place explicitly and
+// leave exact provider names searchable until the visitor picks the area.
+export function namedLocality(query: string) {
+  const value = normalize(query);
+  return value ? names.find(({ alias }) => alias === value)?.place : undefined;
+}
+
 // Use whole geographical names. A surname alone, e.g. عباس, can be a provider.
 export function identifyLocality(query: string, village?: string): LocalityScope | undefined {
   const scope = village && village !== 'all' ? village : '';

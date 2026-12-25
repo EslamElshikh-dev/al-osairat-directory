@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
+import { replaySummary } from '@/lib/coverage-priorities';
 import { SearchJourneyReport } from './search-journey-report';
 import { ContributionInvite, CoverageReport } from './admin-coverage';
 import { StreamedAnchor } from '@/components/streamed-anchor';
@@ -132,6 +133,7 @@ function GapList({ data }: { data: Dashboard }) {
     place: 'تغطية المكان', check: 'مراجعة الخدمة أو الاسم', contact: 'بيانات التواصل', filters: 'مراجعة الفلاتر',
     resource: 'سجل العائلات', unknown: 'تعذّر الفحص', all: 'الكل',
   };
+  const replay = replaySummary(data.gaps, data.search.missed);
   const targets = data.gaps.filter(open);
   const priorities = targets.filter(g => g.missedVisitors > 1);
   return <section className={styles.card} aria-labelledby="demand-review-title">
@@ -139,6 +141,23 @@ function GapList({ data }: { data: Dashboard }) {
       <h3 id="demand-review-title">إيه اللي محتاج نراجعه الأول؟</h3>
       <small>أعدنا فحص {n(data.gaps.filter(g => g.current !== null).length)} من {n(data.gapCount)} عبارة بفلتراتها</small>
     </div>
+    {data.search.missed > 0 && <div className={styles.replay}>
+      <div>
+        <strong>لو كرّرنا نفس البحث النهارده</strong>
+        <a href="#expansion">راجع أولويات النجوع ↓</a>
+      </div>
+      <div className={styles.replayBar} aria-hidden="true">
+        {Object.entries(replay).map(([key, value]) =>
+          <i key={key} data-stage={key} style={{ width: value * 100 / data.search.missed + '%' }} />)}
+      </div>
+      <ul>
+        <li data-stage="matched">ظهرت نتيجة الآن <b>{n(replay.matched)}</b></li>
+        <li data-stage="open">لسه بلا نتيجة <b>{n(replay.open)}</b></li>
+        {replay.resource > 0 && <li data-stage="resource">سجل العائلات <b>{n(replay.resource)}</b></li>}
+        {replay.unchecked > 0 && <li data-stage="unchecked">غير مفحوص <b>{n(replay.unchecked)}</b></li>}
+      </ul>
+      <p>التقسيم حسب عدد محاولات البحث القديمة. بنجرّب نفس الاختيارات على بيانات النهارده من غير ما نغيّر السجل أو نضيف زيارات.</p>
+    </div>}
     <div className={styles.outcomes} role="group" aria-label="متابعة عبارات البحث">
       {(['open', 'waiting', 'observed'] as const).map(filter =>
         <button key={filter} type="button" aria-pressed={status === filter} onClick={() => { setStatus(filter); setKeyword(''); }}>
@@ -200,7 +219,7 @@ function Demand({ data }: { data: Dashboard }) {
     <p className={styles.note}>صنّفنا {n(s.classified)} من {n(s.searches)} بحث حسب الكلمات الدالة على الخدمة. الأسماء والعبارات غير الواضحة بتفضل في قائمة البحث. القرية هي المطلوبة في البحث أو التابعة لها المنطقة، وممكن نفس المتصفح يبحث عن أكتر من خدمة أو قرية. عشان كده بنرتّب الخدمات حسب عدد المتصفحات المختلفة، وبنعلّم الطلبات اللي جت من متصفح واحد.</p>
     {data.journey && <SearchJourneyReport journey={data.journey} />}
     <GapList data={data} />
-    <CoverageReport rows={data.coverage} />
+    <CoverageReport rows={data.coverage} gaps={data.gaps} />
     <Table title="أكثر عبارات البحث تداولًا" columns={['العبارة', 'نطاق البحث', ...columns]}
       rows={data.popular.map(t => [<bdi key="phrase">{t.query}</bdi>, phraseLabel(t), n(t.visitors), n(t.searches), n(t.missed)])} />
     <a href="#directory-intelligence" className={styles.next}>راجع أداء كل نشاط وسجل البحث التفصيلي ←</a>

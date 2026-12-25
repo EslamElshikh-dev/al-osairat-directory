@@ -4,6 +4,7 @@ import { createDirectoryHref } from '@/lib/directory-query';
 import { requestedServices } from '@/lib/directory-specialties';
 import { ContributionCopy } from './contribution-copy';
 import { ActionIcon } from './action-icon';
+import { CategoryVisual } from './category-visual';
 import styles from './directory-recovery.module.css';
 
 type Options = ReturnType<typeof recoveryOptions>;
@@ -11,11 +12,12 @@ type Options = ReturnType<typeof recoveryOptions>;
 export function DirectoryRecovery({ options, resetContact, otherContacts }: {
   options: Options; resetContact: string; otherContacts: number;
 }) {
-  const { local, links, contribute, specialty, related, invitation } = options;
+  const { local, possible, nearby, links, contribute, specialty, related, invitation } = options;
   const place = local?.place;
   const service = specialty && requestedServices[specialty].label;
   const placeLabel = place ? place.name + ' · ' + place.village : 'دليل العسيرات';
-  const title = local?.conflict ? 'النجع تابع لقرية تانية'
+  const title = possible && place ? 'تقصد منطقة ' + place.name + '؟'
+    : local?.conflict ? 'النجع تابع لقرية تانية'
     : otherContacts ? 'فيه نتائج بطرق تواصل تانية'
     : place && !local.service ? 'لسه مفيش نشاط مطابق مسجّل هنا'
     : 'لسه مفيش نتيجة مطابقة للخدمة دي';
@@ -23,15 +25,24 @@ export function DirectoryRecovery({ options, resetContact, otherContacts }: {
     <div className={styles.body}>
       <div className={styles.scope}><ActionIcon name="pin" />{placeLabel}</div>
       <h2 id="recovery-title">{title}</h2>
-      {place && <p>«{place.name}» من توابع {place.village}. بنعرض أنشطة النجع لما يكون موقعها واضح في بيانات الدليل.</p>}
+      {place && <p>«{place.name}» من توابع {place.village}. {nearby.length
+        ? 'الاختيارات دي في نطاق القرية كلها، وممكن تكون خارج النجع.'
+        : 'بنعرض أنشطة النجع لما يكون موقعها واضح في بيانات الدليل.'}</p>}
+      {nearby.length > 0 && place && <nav className={styles.nearby} aria-label={'خدمات في نطاق قرية ' + place.village}>
+        {nearby.map(item => <Link key={item.category} href={item.href} rel="nofollow" prefetch={false}
+          aria-label={item.label + ' في ' + place.village + '، ' + item.total.toLocaleString('ar-EG') + ' نتيجة'}>
+          <CategoryVisual category={item.category} size="sm" />
+          <span>{item.label}</span><b>{item.total.toLocaleString('ar-EG')}</b>
+        </Link>)}
+      </nav>}
       {!place && service && <p>بندور على أنشطة مذكور في بياناتها تخصص {service}. لو تعرف حد بيقدم الخدمة، ابعت له رابط الإضافة.</p>}
       {otherContacts > 0 && <Link className={styles.main} href={resetContact} prefetch={false}>
         كل طرق التواصل ({otherContacts.toLocaleString('ar-EG')}) <ActionIcon name="arrow" />
       </Link>}
       {!!links.length && <div className={styles.routes}>
-        <strong>نتائج عند توسيع البحث</strong>
+        {!nearby.length && <strong>نتائج عند توسيع البحث</strong>}
         {links.map(link => <Link key={link.href} href={link.href} rel="nofollow" prefetch={false}>
-          <span>{link.label}</span><b>{link.total.toLocaleString('ar-EG')} نتيجة</b><ActionIcon name="arrow" />
+          <span>{nearby.length ? 'كل الأنشطة ' : ''}{link.label}</span><b>{link.total.toLocaleString('ar-EG')} نتيجة</b><ActionIcon name="arrow" />
         </Link>)}
       </div>}
       {related && !otherContacts && <div className={styles.routes}>

@@ -99,3 +99,21 @@
 .heading strong { overflow-wrap:anywhere; min-width:0; }
 .summary { display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:.85rem; }
 .summary a { display:inline-flex; align-items:center; min-height:44px; padding:6px 12px; color:#124e39; font-weight:800; background:#fff; border:1px solid var(--line); border-radius:10px; }
+
+.place {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  background: #fff8e6;
+  color: #554022;
+  padding: 12px 16px;
+  border: 1px solid #e9d7aa;
+  border-radius: 15px;
+  font-size: .89rem;
+  line-height: 1.7;
+  min-height: 48px;
+}
+.place strong { color: #174c3a; text-decoration: underline; text-underline-offset: 4px; }
+.place:focus-visible { outline: 3px solid #b57925; outline-offset: 3px; }

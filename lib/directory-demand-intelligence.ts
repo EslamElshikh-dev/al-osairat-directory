@@ -52,7 +52,7 @@ const categoryRules: Array<{ category: DirectoryCategory; pattern: RegExp }> = [
   { category: 'lawyers', pattern: /(محامي|محاماه|قانون|استشاره قانون)/ },
   { category: 'worship', pattern: /(مسجد|جامع|كنيس|عباده)/ },
   { category: 'clerics', pattern: /(ماذون|شيخ|زواج)/ },
-  { category: 'government', pattern: /(بريد|وحده صحي|مجلس|حكوم|سجل مدني|شرطه)/ },
+  { category: 'government', pattern: /(جمعيه (?:ال)?زراعيه|بريد|وحده صحي|مجلس|حكوم|سجل مدني|شرطه)/ },
   { category: 'community', pattern: /(ديوان|مندر|جمعيه|عائله|مجلس عائلي)/ },
   { category: 'shops', pattern: /(محل|متجر|مكتبه|موبايل|ملابس|احذيه|بقال|سوبر ماركت|اثاث|اجهزه كهربائيه|ادوات منزليه)/ },
 ];

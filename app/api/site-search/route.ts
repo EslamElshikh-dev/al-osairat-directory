@@ -1,4 +1,4 @@
-import { identifyLocality } from '@/lib/directory-places';
+import { identifyLocality, namedLocality } from '@/lib/directory-places';
 import { requestedService, requestedServices } from '@/lib/directory-specialties';
 import { contributionHref } from '@/lib/directory-contribution';
 import { isFamilyQuery, searchFamilyRegistry } from '@/lib/family-search';
@@ -88,16 +88,17 @@ export async function GET(request: Request) {
     const navigationCandidates: Array<{ score: number; item: SearchItem }> = [];
     const local = identifyLocality(scope.q || '', scope.village);
     const specialty = requestedService(local?.service ?? scope.q ?? '');
-    if (local) {
-      const place = local.place;
+    const place = local?.place ?? namedLocality(scope.q || '');
+    if (place) {
       navigationCandidates.push({
         score: 300,
         item: {
           kind: 'locality', title: place.name, badge: 'نجع / تابع',
-          subtitle: local.conflict ? 'تابع لقرية ' + place.village + ' · تغيير نطاق البحث'
+          subtitle: !local ? 'تقصد النجع التابع لقرية ' + place.village + '؟'
+            : local.conflict ? 'تابع لقرية ' + place.village + ' · تغيير نطاق البحث'
             : place.village + (listingMatches.total ? ' · عرض النتائج' : ' · استكشف خدمات القرية أو أضف نشاطًا'),
           href: createDirectoryHref('/directory', {
-            query: scope.q, village: place.village, contact: normalizeDirectoryContact(scope.contact),
+            query: local ? scope.q : place.name, village: place.village, contact: normalizeDirectoryContact(scope.contact),
           }) + '#reach-options',
         },
       });
@@ -209,7 +210,7 @@ export async function GET(request: Request) {
 
     const seen = new Set(listingResults.map((item) => item.href));
     const navigationResults = navigationCandidates
-      .filter(candidate => (!local && !specialty) || candidate.score >= 220)
+      .filter(candidate => (!place && !specialty) || candidate.score >= 220)
       .sort((a, b) => b.score - a.score || a.item.title.localeCompare(b.item.title, 'ar'))
       .map(({ item }) => item)
       .filter((item) => {

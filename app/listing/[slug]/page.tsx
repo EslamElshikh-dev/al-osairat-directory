@@ -51,7 +51,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     ? (listing.subCategory || category.shortLabel)
     : category.shortLabel;
   const location = listing.location.length <= 48 ? listing.location : listing.village;
-  const description = `${listing.title}، ${service} في ${location}. بيانات التواصل والموقع ضمن دليل العسيرات.`;
+  const description = listing.publication && listing.description ? listing.description
+    : `${listing.title}، ${service} في ${location}. بيانات التواصل والموقع ضمن دليل العسيرات.`;
   const image = listing.imagePaths?.length ? imageForListing(listing) : latestScanImageForListing(listing) || imageForListing(listing);
 
   return buildPageMetadata({
@@ -74,6 +75,7 @@ function schemaTypeFor(listing: DirectoryListing) {
   if (listing.category === 'education') return 'School';
   if (listing.category === 'restaurants') return 'Restaurant';
   if (listing.category === 'lawyers') return 'LegalService';
+  if (listing.category === 'government' && listing.subCategory === 'جمعية زراعية') return 'Organization';
   if (listing.category === 'government') return 'GovernmentOrganization';
   if (listing.category === 'community') return 'Place';
   if (listing.category === 'emergency') return 'GovernmentService';
@@ -124,7 +126,7 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
     ...(phone ? { telephone: listing.phone } : {}),
     address: {
       '@type': 'PostalAddress',
-      streetAddress: listing.location,
+      ...(listing.publication && listing.sourceStatus === 'source_only' ? {} : { streetAddress: listing.location }),
       addressLocality: fallbackScope ? 'العسيرات' : listing.village,
       addressRegion: 'سوهاج',
       addressCountry: 'EG',
@@ -139,6 +141,9 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
         },
     url: `${siteConfig.url}/listing/${listing.slug}`,
     ...(listing.websiteUrl ? { sameAs: [listing.websiteUrl] } : {}),
+    ...(listing.publication ? { subjectOf: {
+      '@type': 'NewsArticle', name: listing.publication.name, url: listing.publication.url, datePublished: listing.publication.date,
+    } } : {}),
     ...(listing.lastUpdatedAt ? { dateModified: listing.lastUpdatedAt } : {}),
     ...(hasMap ? { hasMap: maps } : {}),
   };
@@ -193,11 +198,13 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
               {listing.websiteUrl ? <a className="button button--outline-light" href={listing.websiteUrl} target="_blank" rel="noopener noreferrer">الموقع الإلكتروني</a> : null}
               {phone && <a className="button button--light" href={phone}><ContactIcon kind="call" animate /><span>اتصال مباشر</span></a>}
               {whatsapp && <a className="button button--outline-light" href={whatsapp} target="_blank" rel="noreferrer"><ContactIcon kind="whatsapp" animate /><span>واتساب</span></a>}
-              <a className="button button--outline-light" href={maps} target="_blank" rel="noreferrer"><ContactIcon kind="map" animate /><span>{hasMap ? 'فتح في الخرائط' : 'بحث بالعنوان'}</span></a>
+              {listing.publication && !hasMap
+                ? <a className="button button--outline-light" href="#correct-data">تعرف العنوان؟ ساعدنا نكمّل البيانات</a>
+                : <a className="button button--outline-light" href={maps} target="_blank" rel="noreferrer"><ContactIcon kind="map" animate /><span>{hasMap ? 'فتح في الخرائط' : 'بحث بالعنوان'}</span></a>}
             </div>
             <div className={styles.beforeVisit}>
               <span aria-hidden="true"><ContactIcon kind={phone ? 'call' : 'map'} compact /></span>
-              <div><strong>قبل ما تتحرك</strong><p>{phone ? 'اتصل للاستفسار عن المواعيد والخدمة قبل الزيارة.' : hasMap ? 'راجع موقع النشاط على الخريطة قبل الزيارة.' : 'البحث بالعنوان تقريبي. تأكد من المكان قبل الزيارة.'}</p></div>
+              <div><strong>قبل ما تتحرك</strong><p>{phone ? 'اتصل للاستفسار عن المواعيد والخدمة قبل الزيارة.' : hasMap ? 'راجع موقع النشاط على الخريطة قبل الزيارة.' : listing.publication ? 'المتاح حاليًا اسم القرية فقط. تأكد من العنوان قبل ما تروح.' : 'البحث بالعنوان تقريبي. تأكد من المكان قبل الزيارة.'}</p></div>
             </div>
           </div>
 
@@ -287,6 +294,9 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
             <p><b>حالة التحقق:</b> {verificationLabel}</p>
             {lastUpdated && <p><b>آخر تحديث موثق داخل الدليل:</b> {lastUpdated}</p>}
             <p>{sourceDescription(listing)}</p>
+            {listing.publication && <a className="button button--soft" href={listing.publication.url} target="_blank" rel="noopener noreferrer">
+              {listing.publication.name} · {formatListingDate(listing.publication.date)} ↗
+            </a>}
             <div className="detail-actions detail-actions--management">
               <Link className="button button--primary" href={`/account?claim=${encodeURIComponent(listing.id)}#ownership-claims`}>امتلك هذا النشاط</Link>
               <Link className="button button--soft" href="/account#my-businesses">تعديل نشاط تملكه</Link>

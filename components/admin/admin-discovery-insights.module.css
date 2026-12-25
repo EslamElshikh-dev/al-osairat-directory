@@ -71,3 +71,48 @@
 .gaps .outcomeHint { background:#edf5ee; color:#1c5039; margin-block-start:6px; padding:4px 9px; border-radius:8px; }
 .outcomes + .note + .controls { margin-top:14px; }
 @media(max-width:720px){.outcomes { grid-template-columns:minmax(0,1fr); gap:6px; }.outcomes button { padding:8px 12px; min-height:46px; }.outcomes b { font-size:1.18rem; min-width:2ch; }}
+
+.replay {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  background: linear-gradient(125deg,#f7faf4,#fbf9f1);
+  border-radius: 16px;
+  border: 1px solid #e3eadc;
+  color: #164736;
+  font-size: 14px;
+}
+.replay div:first-child,.requests {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+}
+.replay a { color: #205f42; text-decoration: underline; text-underline-offset: 4px; font-weight: 750; }
+.replayBar { display: flex; height: 12px; border-radius: 10px; overflow: hidden; }
+.replay [data-stage=matched] { --mark: #286b4c; }
+.replay [data-stage=open] { --mark: #b77c20; }
+.replay [data-stage=resource] { --mark: #447989; }
+.replay [data-stage=unchecked] { --mark: #808783; }
+.replay ul { display: flex; flex-wrap: wrap; padding: 0; margin: 0; list-style: none; gap: 10px 22px; }
+.replay li { display: flex; align-items: center; gap: 7px; }
+.replay li::before { content: ''; width: 10px; height: 10px; border-radius: 4px; }
+.replayBar i,.replay li::before { background: var(--mark); }
+.replay p { margin: 0; line-height: 1.8; color: #4c6759; font-size: 13px; }
+.requests { background: #185039; color: white; border-radius: 13px; padding: 14px; line-height: 1.7; font-size: 14px; margin-bottom: 12px; }
+.requests span { color: #f8e2a4; }
+.card:global(#expansion),.state:global(#expansion) { scroll-margin-top: 110px; }
+.order { font-size: 13px; line-height: 1.85; color: #4b6256; margin-bottom: 12px; }
+.order summary { min-height: 44px; padding-block: 9px; color: #205f42; font-weight: 750; cursor: pointer; }
+.order p { margin: 4px 0 8px; }
+.need b,.need small { display: block; }
+.need b { color: #805313; }
+@media(max-width:600px) {
+  .replay { padding: 13px; gap: 10px; }
+  .replay a { display: inline-flex; min-height: 44px; align-items: center; }
+  .replay ul { display: grid; gap: 6px; }
+  .replay li b { margin-inline-start: auto; }
+  .coverage li { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 12px; }
+  .need { font-size: 13px; line-height: 1.65; }
+}

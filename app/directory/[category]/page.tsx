@@ -6,18 +6,17 @@ import { DirectoryExplorer } from '@/components/directory-explorer';
 import { CategoryVisual } from '@/components/category-visual';
 import { BrandMark } from '@/components/brand-mark';
 import { categories, categoryById, villages, type DirectoryCategory } from '@/lib/data';
-import { createDirectoryHref, queryDirectoryListings, readDirectoryParams, type DirectorySearchParams } from '@/lib/directory-query';
+import { queryDirectoryListings, readDirectoryParams, type DirectorySearchParams } from '@/lib/directory-query';
 import { buildPageMetadata } from '@/lib/metadata';
 import { getPublicDirectoryListings } from '@/lib/public-directory';
 import {
   categorySearchProfiles,
   getEligibleServiceIntents,
-  getTopSubCategories,
   isVillageCategoryLandingEligible,
   villageCategoryLandingPath,
 } from '@/lib/programmatic-seo';
 import { buildCollectionStructuredData, isFallbackScope, isFilteredDirectoryState } from '@/lib/seo-growth';
-import { getShopSpecialtyFacets } from '@/lib/shop-specialty-facets';
+import { categoryShortcuts } from '@/lib/directory-shortcuts';
 import {
   filterTransportListings,
   normalizeTransportDestinationFilter,
@@ -135,9 +134,10 @@ export default async function CategoryPage({
   const title = profile?.title || `${info.label} في العسيرات`;
   const description = profile?.description || info.description;
   const headingBase = profile?.heading.replace(/\s+في العسيرات$/, '') || info.label;
-  const topSpecialties = info.id === 'shops'
-    ? getShopSpecialtyFacets(categoryListings, 12)
-    : getTopSubCategories(categoryListings, 8).map((item) => ({ ...item, query: item.label }));
+  const topSpecialties = profile ? categoryShortcuts(searchableListings, {
+    category: info.id, village: query.village, contact: result.contact,
+    ...(info.id === 'transport' ? { vehicle: vehicleFilter, destination: destinationFilter } : {}),
+  }) : [];
   const specialistIntents = getEligibleServiceIntents(allListings).filter(({ intent }) => intent.category === info.id);
   const villageLinks = villages
     .filter((village) => !isFallbackScope(village.name))
@@ -213,7 +213,9 @@ export default async function CategoryPage({
               {topSpecialties.map((item) => (
                 <Link
                   key={item.label}
-                  href={`${createDirectoryHref(pathname, { query: item.query, village: query.village, contact: result.contact })}#reach-options`}
+                  href={item.href}
+                  data-directory-search=""
+                  prefetch={false}
                   className="button button--ghost"
                   aria-label={`عرض ${item.label} في ${info.shortLabel}`}
                 >
