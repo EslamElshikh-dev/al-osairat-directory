@@ -97,3 +97,27 @@ test('after login only the selected local correction can be resumed once', () =>
     delete globalThis.window;
   }
 });
+
+test('service search distinguishes pharmacies from equipment, nurseries from schools, and doctors from labs', () => {
+  const row = { village: 'أولاد حمزة', location: 'أمام صيدلية بجوار مدرسة', phone: '01012345678' };
+  const data = [
+    ['pharmacies', 'صيدلية أولى', 'صيدلية'],
+    ['pharmacies', 'الرائد للمستلزمات الطبية', 'مستلزمات طبية'],
+    ['education', 'المدرسة الابتدائية', 'مدرسة ابتدائية'],
+    ['education', 'روضة البستان', 'حضانة ورياض أطفال'],
+    ['education', 'معهد تعليم', 'معهد أزهري'],
+    ['doctors', 'د/ طبيب', 'أطفال'],
+    ['doctors', 'معمل تحاليل', 'دكتورة متخصصة'],
+  ].map(([category, title, subCategory], id) => ({ ...row, category, title, subCategory, id }));
+  for (const [query, id] of [['صيدليات', 0], ['مدارس', 2], ['حضانة', 3], ['معاهد', 4], ['دكتور', 5], ['معمل', 6]]) {
+    assert.deepEqual(queryDirectoryListings(data, { query }).items.map(item => item.id), [id], query);
+  }
+  assert.equal(queryDirectoryListings(data, { category: 'pharmacies' }).total, 2);
+  assert.equal(queryDirectoryListings(data, { category: 'education' }).total, 3);
+});
+
+test('a conversational prefix and broad district can be omitted without dropping a village name', () => {
+  assert.deepEqual(search('عايز صيدلية في العسيرات'), search('صيدلية'));
+  assert.deepEqual(search('ممكن صيدلية في مركز العسيرات'), search('صيدلية'));
+  assert.equal(readDirectoryParams({ q: 'رقم صيدلية في عوامر العسيرات' }).village, 'عوامر العسيرات');
+});
