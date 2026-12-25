@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { ContributionInvite, CoverageReport } from './admin-coverage';
 import { StreamedAnchor } from '@/components/streamed-anchor';
-import type { Dashboard, Phrase, ReviewedGap } from '@/lib/admin-audience';
+import { gapOutcome, type Dashboard, type Phrase, type ReviewedGap } from '@/lib/admin-audience';
 import { categories, villages } from '@/lib/data/base';
 import { contactOptions, normalizeDirectoryText } from '@/lib/directory-query';
 import { isMeasuredPath } from '@/lib/operational-analytics';
@@ -121,10 +121,15 @@ function GapList({ data }: { data: Dashboard }) {
   const [status, setStatus] = useState('open');
   const normalized = normalizeDirectoryText(keyword);
   const open = (g: ReviewedGap) => g.status !== 'resolved' && g.status !== 'unknown' && g.status !== 'resource';
-  const gaps = data.gaps.filter(g => (status === 'all' || (status === 'open' ? open(g) : g.status === status))
+  const matches = (g: ReviewedGap, filter: string) =>
+    filter === 'all' || (filter === 'open' ? open(g) : g.status === filter || gapOutcome(g) === filter);
+  const count = (filter: string) => data.gaps.filter(g => matches(g, filter)).length;
+  const gaps = data.gaps.filter(g => matches(g, status)
     && normalizeDirectoryText([g.query, g.service, phraseLabel(g)].join(' ')).includes(normalized));
   const labels = {
-    open: 'لسه بدون نتائج', resolved: 'بقى لها نتائج', resource: 'سجل العائلات', unknown: 'تعذّر الفحص', all: 'الكل',
+    open: 'لسه بدون نتائج', resolved: 'بقى لها نتائج', waiting: 'نتيجة في الفحص الحالي فقط', observed: 'ظهرت في بحث لاحق',
+    place: 'تغطية المكان', check: 'مراجعة الخدمة أو الاسم', contact: 'بيانات التواصل', filters: 'مراجعة الفلاتر',
+    resource: 'سجل العائلات', unknown: 'تعذّر الفحص', all: 'الكل',
   };
   const targets = data.gaps.filter(open);
   const priorities = targets.filter(g => g.missedVisitors > 1);
@@ -133,15 +138,21 @@ function GapList({ data }: { data: Dashboard }) {
       <h3 id="demand-review-title">إيه اللي محتاج نراجعه الأول؟</h3>
       <small>أعدنا فحص {n(data.gaps.filter(g => g.current !== null).length)} من {n(data.gapCount)} عبارة بفلتراتها</small>
     </div>
-    <div className={styles.callout}>
+    <div className={styles.outcomes} role="group" aria-label="متابعة عبارات البحث">
+      {(['open', 'waiting', 'observed'] as const).map(filter =>
+        <button key={filter} type="button" aria-pressed={status === filter} onClick={() => { setStatus(filter); setKeyword(''); }}>
+          <b>{n(count(filter))}</b>{labels[filter]}
+        </button>)}
+    </div>
+    <p className={styles.note}>الأعداد للعبارات مع فلاترها. بنفحصها على الدليل الحالي، وبنميّز اللي ظهر لها نشاط في بحث مقصود أو اختيار من المقترحات بعد آخر مرة رجعت فاضية، بنفس الفلاتر خلال الفترة. ده مش دليل على إتمام التواصل.</p>
+    {status === 'open' && !keyword && <div className={styles.callout}>
       {priorities.length ? <><strong>ابدأ بمراجعة «{priorities[0].query}»</strong> · {phraseLabel(priorities[0])} · بحث من {n(priorities[0].missedVisitors)} متصفح مختلف.</>
         : targets.length ? 'كل عبارة لسه بلا نتيجة جاية من متصفح واحد. راجع الأسماء والعناوين قبل توسيع التغطية.'
         : data.gaps.some(g => g.status === 'unknown') ? 'بعض العبارات لسه محتاجة إعادة فحص.' : 'مفيش عبارات معلّقة ضمن اللي اتفحصت.'}
-    </div>
+    </div>}
     <div className={styles.controls}>
       <label>نتيجة الفحص<select value={status} onChange={e => setStatus(e.target.value)}>
-        {Object.entries(labels).map(([key, label]) => <option key={key} value={key}>{label} ({n(key === 'open' ? targets.length
-          : key === 'all' ? data.gaps.length : data.gaps.filter(g => g.status === key).length)})</option>)}
+        {Object.entries(labels).map(([key, label]) => <option key={key} value={key}>{label} ({n(count(key))})</option>)}
       </select></label>
       <label>بحث في القائمة<input type="search" placeholder="خدمة أو قرية أو عبارة" value={keyword} onChange={e => setKeyword(e.target.value)} /></label>
     </div>
@@ -150,7 +161,12 @@ function GapList({ data }: { data: Dashboard }) {
         <small>{g.lastMiss && 'آخر بحث بلا نتيجة ' + dateTime(g.lastMiss)}</small></div>
       <div><b>{n(g.missedVisitors)} متصفح · {n(g.missed)} بلا نتيجة</b>
         <small>{g.missedVisitors < 2 ? 'إشارة من متصفح واحد' : 'اتكررت من أكتر من متصفح'}</small></div>
-      <div>{g.message}{g.current ? ' (' + n(g.current) + ')' : ''}</div>
+      <div>{g.message}{g.current ? ' (' + n(g.current) + ')' : ''}
+        {g.status === 'resolved' && <small className={styles.outcomeHint}>
+          {g.laterVisitors ? 'ظهرت نتائج لاحقًا عند ' + n(g.laterVisitors) + ' متصفح مختلف'
+            : 'لسه مفيش بحث لاحق مسجّل بنتيجة لنفس الاختيارات'}
+        </small>}
+      </div>
       <div className={styles.steps}>
         <a href={g.href} target="_blank" rel="noopener" aria-label={'مراجعة نتائج ' + g.query + ' في نافذة جديدة'}>جرّب البحث ↗</a>
         {g.status === 'resource' && <Link prefetch={false} href="/blog/famous-families-al-osairat">افتح السجل</Link>}
@@ -175,16 +191,17 @@ function Demand({ data }: { data: Dashboard }) {
       {s.legacy > 0 && <> من الإجمالي، {n(s.legacy)} عملية من القياس القديم اللي ما كانش بيميّز فتح الرابط عن البحث المقصود.</>}</p>
     <div className={styles.grid}>
       <Table title="الخدمات حسب عدد الباحثين" columns={['الخدمة', ...columns, 'متصفحات بلا نتيجة']}
-        rows={data.services.map(c => [c.service, n(c.visitors), n(c.searches), n(c.missed), n(c.missedVisitors)])} />
+        rows={data.services.map(c => [<span key={c.service}>{c.service}
+          {c.visitors === 1 && <small className={styles.single}>متصفح واحد</small>}</span>, n(c.visitors), n(c.searches), n(c.missed), n(c.missedVisitors)])} />
       <Table title="القرى المطلوبة في البحث" columns={['القرية', ...columns]}
         rows={data.places.map(c => [area(c.village), n(c.visitors), n(c.searches), n(c.missed)])} />
     </div>
-    <p className={styles.note}>صنّفنا {n(s.classified)} من {n(s.searches)} بحث حسب الكلمات الدالة على الخدمة. الأسماء والعبارات غير الواضحة بتفضل في قائمة البحث. القرية هي المطلوبة في البحث أو التابعة لها المنطقة، وممكن نفس المتصفح يبحث عن أكتر من خدمة أو قرية.</p>
+    <p className={styles.note}>صنّفنا {n(s.classified)} من {n(s.searches)} بحث حسب الكلمات الدالة على الخدمة. الأسماء والعبارات غير الواضحة بتفضل في قائمة البحث. القرية هي المطلوبة في البحث أو التابعة لها المنطقة، وممكن نفس المتصفح يبحث عن أكتر من خدمة أو قرية. عشان كده بنرتّب الخدمات حسب عدد المتصفحات المختلفة، وبنعلّم الطلبات اللي جت من متصفح واحد.</p>
     <GapList data={data} />
     <CoverageReport rows={data.coverage} />
     <Table title="أكثر عبارات البحث تداولًا" columns={['العبارة', 'نطاق البحث', ...columns]}
       rows={data.popular.map(t => [<bdi key="phrase">{t.query}</bdi>, phraseLabel(t), n(t.visitors), n(t.searches), n(t.missed)])} />
-    <a href="#directory-intelligence" className={styles.next}>راجع أداء كل نشاط وخطة جمع البيانات ←</a>
+    <a href="#directory-intelligence" className={styles.next}>راجع أداء كل نشاط وسجل البحث التفصيلي ←</a>
   </>;
 }
 

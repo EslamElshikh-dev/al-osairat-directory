@@ -1,8 +1,10 @@
 import Link from 'next/link';
+import { ContributionCopy } from '@/components/contribution-copy';
+import { localityCoverage } from '@/lib/directory-places';
 import { ActionIcon } from '@/components/action-icon';
 import { StreamedAnchor } from '@/components/streamed-anchor';
 import { categoryById, villages } from '@/lib/data';
-import { contributionHref, contributionLabel, contributionScope, type ContributionParams } from '@/lib/directory-contribution';
+import { contributionHref, contributionLabel, contributionScope, firstListingInvites, type ContributionParams } from '@/lib/directory-contribution';
 import { findReportable, normalizeLocalText } from '@/lib/local-filters';
 import { buildPageMetadata } from '@/lib/metadata';
 import { getPublicDirectoryListings } from '@/lib/public-directory';
@@ -28,6 +30,9 @@ export default async function ContributePage({ searchParams }: Props) {
   const hint = contributionLabel(scope);
   const ready = normalizeLocalText(q).length >= 2;
   const results = ready ? findReportable(await getPublicDirectoryListings(), q, village) : [];
+  const catalog = !hint && params.q === undefined
+    ? await getPublicDirectoryListings(true).catch(() => null) : null;
+  const invites = firstListingInvites(catalog?.length ? localityCoverage(catalog) : null);
   return (
     <main id="main-content" className={styles.page}>
       <div className="shell">
@@ -97,6 +102,19 @@ export default async function ContributePage({ searchParams }: Props) {
             <small>سجّل دخولك وتابع حالة طلبك من «طلباتي». بنراجع الإضافات والتصحيحات قبل النشر.</small>
           </aside>
         </div>
+        {!!invites.length && <section className={styles.calls} aria-labelledby="calls-title" id="first-listings">
+          <StreamedAnchor id="first-listings" />
+          <h2 id="calls-title">ساعدنا نوثّق أول نشاط في النجع</h2>
+          <p>لسه ما عندناش نشاط مسجّل بعنوان واضح في الأماكن دي. لو تعرف صاحب محل أو ورشة هناك، انسخ الدعوة وابعتها له عشان يضيف بياناته بنفسه.</p>
+          <div className={styles.places}>
+            {invites.map(item => <article key={item.locality}>
+              <span>قرية {item.village}</span>
+              <h3>{item.locality}</h3>
+              <Link href={contributionHref(item)} rel="nofollow" prefetch={false}>أضف نشاطك هنا ←</Link>
+              <ContributionCopy scope={item} />
+            </article>)}
+          </div>
+        </section>}
       </div>
     </main>
   );

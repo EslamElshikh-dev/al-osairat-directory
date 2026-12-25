@@ -11,6 +11,7 @@ import type { DirectoryListing } from './types';
 
 type Counts = { visitors: number; searches: number; missed: number };
 export type Phrase = Counts & {
+  laterVisitors?: number;
   query: string; village: string; filterVillage: string; category: string; service: string | null;
   contact: string; vehicle: string; destination: string; missedVisitors: number; lastMiss: string | null;
 };
@@ -107,4 +108,11 @@ export function reviewGap(gap: Phrase, listings: DirectoryListing[] | null) {
 }
 
 export type ReviewedGap = ReturnType<typeof reviewGap>;
+// A current match is a replay, not proof that the change helped a visitor.
+// Never sum per-term distinct visitors: one browser may try several terms.
+export function gapOutcome(gap: Pick<ReviewedGap, 'status' | 'laterVisitors'>) {
+  if (gap.status !== 'resolved') return gap.status;
+  return gap.laterVisitors ? 'observed' : 'waiting';
+}
+
 export type Dashboard = Omit<AudienceReport, 'gaps'> & { gaps: ReviewedGap[]; coverage: LocalityCoverage[] | null };

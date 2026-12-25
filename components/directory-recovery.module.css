@@ -21,3 +21,4 @@
 .invite p{color:#e3eee7}
 .invite a{background:#f7d893;color:#173e31;width:100%;justify-content:space-between;margin-block-start:7px}
 @media(max-width:760px){.panel{grid-template-columns:minmax(0,1fr);border-radius:18px}.body,.invite{gap:9px}.invite>svg{display:none}.routes a{padding-inline:11px}}
+.routes a span{min-width:0;overflow-wrap:anywhere}

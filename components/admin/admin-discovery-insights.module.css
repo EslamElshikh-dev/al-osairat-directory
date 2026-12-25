@@ -51,9 +51,6 @@
 @media(max-width:800px){.gaps li{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.gaps li div:nth-child(3){grid-column:1/-1}}
 @media(max-width:520px){.controls{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.switch{width:100%;justify-content:space-evenly}.switch button{padding-inline:7px}.bars small{font-size:10px}.head button{align-self:start}.gaps li{grid-template-columns:minmax(0,1fr)}.gaps li div:nth-child(2) small{display:none}.card{padding:12px}.panel .head h2{font-size:21px}}
 .steps,.invitation {display:grid;gap:6px;min-width:0}
-.invitation button,.invitation input {font:inherit;font-size:13px;line-height:1.55;font-weight:750;border-radius:10px;border:1px solid #b8d2bf;padding:9px;color:#205139;background:white;cursor:pointer;min-height:44px}
-.invitation button:hover {background:#e6f3e8}
-.invitation input {cursor:text;width:145px;max-width:100%}
 .chartHead a {font-size:14px;font-weight:750;color:#265840}
 .callout progress {display:block;height:11px;accent-color:#25583f;border:0;width:100%;margin-block:10px;border-radius:8px;overflow:hidden}
 .callout progress::-webkit-progress-bar{background:#ede6cd}
@@ -64,3 +61,13 @@
 .coverage li a{display:grid;gap:4px;line-height:1.75;color:#22563c}
 .coverage li small{color:#56685d}
 @media(max-width:560px){.coverage li{grid-template-columns:1fr auto;gap:5px}.coverage li .invitation{grid-column:1/-1}.steps a{justify-self:stretch;text-align:center}}
+
+.outcomes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-block:16px 10px; }
+.outcomes button { display:flex; align-items:center; gap:12px; padding:12px 14px; background:#f6f8f2; border:1px solid #d0dfd4; border-radius:14px; color:#205039; font:inherit; font-size:.87rem; font-weight:730; line-height:1.8; cursor:pointer; text-align:start; }
+.outcomes b { font-size:1.55rem; font-variant-numeric:tabular-nums; line-height:1.3; }
+.outcomes button[aria-pressed=true] { background:#154d39; color:#fff; border-color:#154d39; }
+.outcomes button:hover { border-color:#8b6a29; }
+.card .single { display:block; color:#7b5619; font-weight:600; font-size:.74rem; margin-top:4px; }
+.gaps .outcomeHint { background:#edf5ee; color:#1c5039; margin-block-start:6px; padding:4px 9px; border-radius:8px; }
+.outcomes + .note + .controls { margin-top:14px; }
+@media(max-width:720px){.outcomes { grid-template-columns:minmax(0,1fr); gap:6px; }.outcomes button { padding:8px 12px; min-height:46px; }.outcomes b { font-size:1.18rem; min-width:2ch; }}

@@ -1,5 +1,7 @@
 import { categories, villages } from './data/base';
+import type { LocalityCoverage } from './directory-places';
 import { requestedServices, type RequestedService } from './directory-specialties';
+import { siteConfig } from './site';
 
 export type ContributionScope = {
   village?: string;
@@ -36,4 +38,28 @@ export function contributionLabel(scope: ContributionScope) {
   const what = scope.service ? requestedServices[scope.service].label
     : categories.find(item => item.id === scope.category)?.shortLabel;
   return [what, scope.locality, scope.village].filter(Boolean).join(' · ');
+}
+
+// Editorial shortlist, independent of visitor data. Retire each call for help
+// once the public directory contains a listing in that exact locality.
+export function firstListingInvites(coverage: LocalityCoverage[] | null) {
+  const selected = [
+    { village: 'أولاد حمزة', locality: 'النبافوة الغربي' },
+    { village: 'عوامر العسيرات', locality: 'نجع عمر' },
+  ];
+  return selected.filter(item => coverage?.some(row =>
+    row.name === item.locality && row.village === item.village && row.total === 0));
+}
+
+export function contributionInvite(params: ContributionParams) {
+  const scope = contributionScope(params);
+  const location = [scope.locality, scope.village].filter(Boolean).join('، ') || 'مركز العسيرات';
+  const category = scope.service ? requestedServices[scope.service].label
+    : categories.find(item => item.id === scope.category)?.shortLabel;
+  const href = new URL(contributionHref(scope), siteConfig.url).href;
+  const question = category
+    ? 'عندك نشاط في مجال ' + category + ' في ' + location + '؟'
+    : 'عندك محل أو ورشة أو بتقدّم خدمة في ' + location + '؟';
+  const message = [question, 'خلّي أهل البلد يوصلوا لك بسهولة. ضيف نشاطك في دليل العسيرات، واكتب العنوان وأقرب علامة ورقم الشغل المسموح بنشره. بنراجع كل إضافة قبل ما تظهر.', href].join('\n');
+  return { label: contributionLabel(scope), href, message };
 }

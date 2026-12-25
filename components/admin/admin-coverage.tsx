@@ -1,31 +1,17 @@
 'use client';
 
 import { useState } from 'react';
-import { contributionHref, contributionLabel, type ContributionScope } from '@/lib/directory-contribution';
+import type { ContributionScope } from '@/lib/directory-contribution';
+import { ContributionCopy } from '@/components/contribution-copy';
 import { createDirectoryHref } from '@/lib/directory-query';
 import { normalizeDirectoryText } from '@/lib/directory-text';
 import type { LocalityCoverage } from '@/lib/directory-places';
-import { siteConfig } from '@/lib/site';
 import styles from './admin-discovery-insights.module.css';
 
 const n = (value: number) => value.toLocaleString('ar-EG');
 
 export function ContributionInvite({ scope }: { scope: ContributionScope }) {
-  const [state, setState] = useState<'ready' | 'copied' | 'manual'>('ready');
-  const href = new URL(contributionHref(scope), siteConfig.url).href;
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(href);
-      setState('copied');
-    } catch { setState('manual'); }
-  }
-  return <div className={styles.invitation}>
-    <button type="button" onClick={copy} aria-label={'انسخ رابط المساهمة في ' + contributionLabel(scope)}>
-      <span aria-live="polite">{state === 'copied' ? 'تم نسخ الرابط' : 'نسخ رابط المساهمة'}</span>
-    </button>
-    {state === 'manual' && <input aria-label="انسخ رابط المساهمة يدويًا" readOnly value={href} dir="ltr"
-      onFocus={event => event.currentTarget.select()} onClick={event => event.currentTarget.select()} />}
-  </div>;
+  return <div className={styles.invitation}><ContributionCopy scope={scope} withLink /></div>;
 }
 
 export function CoverageReport({ rows }: { rows: LocalityCoverage[] | null }) {
@@ -48,7 +34,7 @@ export function CoverageReport({ rows }: { rows: LocalityCoverage[] | null }) {
       <progress value={rows.length - missing} max={rows.length} aria-label="نجوع لها أنشطة مسجلة" />
       <span>{n(missing)} لسه محتاجين أول نشاط بعنوان واضح.</span>
     </div>
-    <p className={styles.note}>التغطية الحالية بتتغيّر حسب القرية المختارة، بصرف النظر عن فترة البحث. رابط المساهمة بيفتح صفحة الإضافة باختيارات جاهزة من غير بيانات الباحثين. انسخه لو حابب تشاركه مع أصحاب الأنشطة.</p>
+    <p className={styles.note}>التغطية الحالية بتتغيّر حسب القرية المختارة، بصرف النظر عن فترة البحث. رابط المساهمة بيفتح صفحة الإضافة باختيارات جاهزة من غير بيانات الباحثين. تقدر تنسخ الرابط لوحده أو مع رسالة جاهزة تبعتها لصاحب النشاط.</p>
     <div className={styles.controls}>
       <label>التغطية<select value={filter} onChange={e => setFilter(e.target.value)}>
         <option value="missing">محتاجة أول نشاط</option>

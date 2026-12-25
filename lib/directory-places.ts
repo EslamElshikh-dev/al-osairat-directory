@@ -46,7 +46,9 @@ export function isListingInLocality(listing: DirectoryListing, place: DirectoryL
   if (listing.locality?.trim()) return place.aliases.includes(key(listing.locality));
   // Older records often have only an address. Require an address prefix, not a
   // business name, a passing reference to a school or a neighbouring landmark.
-  let address = normalize(listing.location || '')
+  const street = (listing.location || '').trim()
+    .replace(/^(?:[23456789CFGHJMPQRVWX]{4}|[23456789CFGHJMPQRVWX]{8})\+[23456789CFGHJMPQRVWX]{2,4}[\s،,-]+/i, '');
+  let address = normalize(street)
     .replace(/^(?:محافظه )?سوهاج /, '').replace(/^(?:مركز )?العسيرات /, '');
   const parent = normalize(place.village);
   if (address.startsWith('قريه ' + parent + ' ')) address = address.slice(parent.length + 6);
