@@ -15,6 +15,7 @@ import { ListingCard } from './listing-card';
 import { BrandMark } from './brand-mark';
 import { CategoryVisual } from './category-visual';
 import { DirectorySearchTelemetry } from './directory-search-telemetry';
+import { StreamedAnchor } from './streamed-anchor';
 
 function pageNumbers(current: number, total: number) {
   if (total <= 5) return Array.from({ length: total }, (_, index) => index + 1);
@@ -218,6 +219,7 @@ export function DirectoryExplorer({
       </div>
 
       <section id="reach-options" className={reach.panel} aria-label="تصفية حسب وسيلة الوصول">
+        <StreamedAnchor id="reach-options" />
         <div className={reach.heading}>
           <strong>{hasActiveFilter ? [query, activeVillage?.name, category && categories.find(item => item.id === category)?.shortLabel].filter(Boolean).join(' · ') || 'طريقة التواصل' : 'عايز توصل إزاي؟'}</strong>
           <Link prefetch={false} href="/contribute">أضف أو صحّح نشاط</Link>

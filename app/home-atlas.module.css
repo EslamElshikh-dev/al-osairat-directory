@@ -434,7 +434,6 @@
 }
 .quick a:last-child { background: #174634; border-color: #174634; color: #fff9e9; }
 .quick a:last-child svg { color: #f2cf89; }
-.quick a > span { display: contents; }
 .quick a svg { width: 32px; height: 32px; color: #23634a; }
 .quick a:focus-visible { outline: 3px solid #946514; outline-offset: 3px; }
 @media (hover:hover) {
