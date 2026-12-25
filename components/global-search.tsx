@@ -139,6 +139,7 @@ export function GlobalSearch() {
     event.preventDefault();
     if (!trimmedQuery) return;
     if (activeIndex >= 0 && items[activeIndex]) {
+      if (items[activeIndex].kind === 'locality') markSearchIntent(items[activeIndex].href, event.nativeEvent.isTrusted);
       if (items[activeIndex].kind === 'listing') recordSuggestion(selection.current, event.nativeEvent.isTrusted);
       closeAndNavigate(items[activeIndex].href);
       return;
@@ -221,6 +222,7 @@ export function GlobalSearch() {
                   className={`global-search__result${activeIndex === index ? ' is-active' : ''}`}
                   onMouseEnter={() => setActiveIndex(index)}
                   onClick={(event) => {
+                    if (item.kind === 'locality') markSearchIntent(item.href, event.nativeEvent.isTrusted);
                     if (item.kind === 'listing') recordSuggestion(selection.current, event.nativeEvent.isTrusted);
                     closeAndNavigate(item.href);
                   }}

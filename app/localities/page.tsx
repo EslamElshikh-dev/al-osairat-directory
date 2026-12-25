@@ -1,3 +1,6 @@
+import { LocalityFinder } from '@/components/locality-finder';
+import { localityCoverage } from '@/lib/directory-places';
+import { getPublicDirectoryListings } from '@/lib/public-directory';
 import { jsonLdStringify } from '@/lib/json-ld';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -14,7 +17,11 @@ export const metadata: Metadata = buildPageMetadata({
   imageAlt: 'نجوع وقرى مركز العسيرات بمحافظة سوهاج',
 });
 
-export default function LocalitiesPage() {
+export const revalidate = 1800;
+
+export default async function LocalitiesPage() {
+  const listings = await getPublicDirectoryListings(true).catch(() => null);
+  const coverage = listings?.length ? localityCoverage(listings) : null;
   const mainVillages = villages.filter((village) => !isFallbackScope(village.name));
   const localities = mainVillages.flatMap((village) =>
     village.localities.map((locality) => ({ locality, village })),
@@ -97,39 +104,12 @@ export default function LocalitiesPage() {
           <div>
             <span className="eyebrow eyebrow--dark">الأسماء حسب القرية الأم</span>
             <h2>الدليل الكامل لنجوع العسيرات</h2>
-            <p>اختر اسم النجع للبحث عنه داخل أنشطة القرية، أو افتح صفحة القرية لعرض كل بياناتها.</p>
+            <p>الأعداد تخص الأنشطة المسجّلة باسم النجع أو بعنوان واضح فيه. عدم وجود بيانات مش معناه إن المكان مفيهوش خدمات.</p>
           </div>
           <span className="interior-section-heading__count">{localities.length.toLocaleString('ar-EG')} اسمًا محليًا</span>
         </div>
 
-        <div className="localities-grid">
-          {mainVillages.map((village, index) => (
-            <article className="locality-group" key={village.slug}>
-              <header className="locality-group__header">
-                <span className="locality-group__index">{String(index + 1).padStart(2, '0')}</span>
-                <div>
-                  <span>القرية الأم</span>
-                  <h2>{village.name}</h2>
-                </div>
-                <strong>{village.localities.length.toLocaleString('ar-EG')}</strong>
-              </header>
-              <div className="locality-group__list">
-                {village.localities.map((locality) => (
-                  <Link
-                    key={locality}
-                    href={`/directory?village=${encodeURIComponent(village.name)}&q=${encodeURIComponent(locality)}`}
-                  >
-                    <span>{locality}</span>
-                    <b aria-hidden="true">←</b>
-                  </Link>
-                ))}
-              </div>
-              <Link className="locality-group__village-link" href={`/villages/${village.slug}`}>
-                فتح دليل {village.name} بالكامل <b aria-hidden="true">←</b>
-              </Link>
-            </article>
-          ))}
-        </div>
+        <LocalityFinder coverage={coverage} />
 
         <div className="localities-cta">
           <div>

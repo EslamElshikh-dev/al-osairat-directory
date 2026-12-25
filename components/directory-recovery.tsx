@@ -1,0 +1,50 @@
+import Link from 'next/link';
+import type { recoveryOptions } from '@/lib/directory-recovery';
+import { createDirectoryHref } from '@/lib/directory-query';
+import { requestedServices } from '@/lib/directory-specialties';
+import { ActionIcon } from './action-icon';
+import styles from './directory-recovery.module.css';
+
+type Options = ReturnType<typeof recoveryOptions>;
+
+export function DirectoryRecovery({ options, resetContact, otherContacts }: {
+  options: Options; resetContact: string; otherContacts: number;
+}) {
+  const { local, links, contribute, specialty } = options;
+  const place = local?.place;
+  const service = specialty && requestedServices[specialty].label;
+  const placeLabel = place ? place.name + ' · ' + place.village : 'دليل العسيرات';
+  const title = local?.conflict ? 'النجع تابع لقرية تانية'
+    : otherContacts ? 'فيه نتائج بطرق تواصل تانية'
+    : place && !local.service ? 'لسه مفيش نشاط مطابق مسجّل هنا'
+    : 'لسه مفيش نتيجة مطابقة للخدمة دي';
+  return <section className={styles.panel} aria-labelledby="recovery-title">
+    <div className={styles.body}>
+      <div className={styles.scope}><ActionIcon name="pin" />{placeLabel}</div>
+      <h2 id="recovery-title">{title}</h2>
+      {place && <p>«{place.name}» من توابع {place.village}. بنعرض أنشطة النجع لما يكون موقعها واضح في بيانات الدليل.</p>}
+      {!place && service && <p>بندور على أنشطة مذكور في بياناتها تخصص {service}. لو تعرف حد بيقدم الخدمة، ابعت له رابط الإضافة.</p>}
+      {otherContacts > 0 && <Link className={styles.main} href={resetContact} prefetch={false}>
+        كل طرق التواصل ({otherContacts.toLocaleString('ar-EG')}) <ActionIcon name="arrow" />
+      </Link>}
+      {!!links.length && <div className={styles.routes}>
+        <strong>نتائج عند توسيع البحث</strong>
+        {links.map(link => <Link key={link.href} href={link.href} rel="nofollow" prefetch={false}>
+          <span>{link.label}</span><b>{link.total.toLocaleString('ar-EG')} نتيجة</b><ActionIcon name="arrow" />
+        </Link>)}
+      </div>}
+      <div className={styles.more}>
+        {place && <Link prefetch={false} href={'/villages/' + place.slug + '#localities'}>دليل {place.village}</Link>}
+        {place && local.service && <Link href={createDirectoryHref('/directory', { query: place.name, village: place.village }) + '#reach-options'} prefetch={false}>استكشف {place.name}</Link>}
+        <a href="#directory-search">عدّل البحث</a>
+        <Link href="/localities" prefetch={false}>كل النجوع</Link>
+      </div>
+    </div>
+    <aside className={styles.invite}>
+      <ActionIcon name="add" />
+      <h3>{service ? 'بتقدّم خدمة ' + service + '؟' : 'عندك نشاط في ' + (place?.name || 'العسيرات') + '؟'}</h3>
+      <p>راجع الاسم والعنوان ورقم الشغل قبل الإرسال. كل إضافة بتمر بالمراجعة قبل النشر.</p>
+      <Link prefetch={false} rel="nofollow" href={contribute}>أضف نشاطك للمراجعة <ActionIcon name="arrow" /></Link>
+    </aside>
+  </section>;
+}

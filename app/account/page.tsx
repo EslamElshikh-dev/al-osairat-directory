@@ -1,3 +1,4 @@
+import { contributionScope, type ContributionParams } from '@/lib/directory-contribution';
 import { BrandMark } from '@/components/brand-mark';
 import type { Metadata } from 'next';
 import { AccountPanel } from '@/components/auth/account-panel';
@@ -5,7 +6,8 @@ import { OwnedListingPerformance } from '@/components/auth/owned-listing-perform
 
 export const metadata: Metadata = { title: 'حسابي', robots: { index: false, follow: false } };
 
-export default function AccountPage() {
+export default async function AccountPage({ searchParams }: { searchParams: Promise<ContributionParams> }) {
+  const scope = contributionScope(await searchParams);
   return (
     <main id="main-content" className="account-page account-page--premium">
       <section className="workspace-hero workspace-hero--member">
@@ -45,7 +47,7 @@ export default function AccountPage() {
       </section>
 
       <div className="shell account-workspace-shell">
-        <AccountPanel />
+        <AccountPanel contribution={scope} />
         <div id="owned-performance" className="account-anchor-section"><OwnedListingPerformance /></div>
       </div>
     </main>

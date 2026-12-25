@@ -1,12 +1,15 @@
+import { normalizeDirectoryText, toAsciiDigits } from './directory-text';
+import { requestedService, specialtyRank } from './directory-specialties';
+import { identifyLocality, isListingInLocality } from './directory-places';
 import { hasListingMap, phoneHref, whatsappHref } from './site';
 import { villages } from './data/base';
 import { contactRequest } from './sand/intent';
 import type { DirectoryCategory, DirectoryListing } from './types';
 
+export { normalizeDirectoryText } from './directory-text';
+
 export const DIRECTORY_PAGE_SIZE = 24;
 
-const ARABIC_DIACRITICS = /[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed]/g;
-const NON_SEARCH_CHARS = /[^\p{L}\p{N}\s]/gu;
 const MIN_PARTIAL_TOKEN_LENGTH = 4;
 
 const categorySearchTerms: Record<DirectoryCategory, string> = {
@@ -61,28 +64,6 @@ const displayReplacements: Array<[RegExp, string]> = [
   [/امراض/g, 'أمراض'],
   [/الاعصاب/g, 'الأعصاب'],
 ];
-
-function toAsciiDigits(value: string) {
-  return value
-    .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
-    .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)));
-}
-
-export function normalizeDirectoryText(value: string) {
-  return toAsciiDigits(value)
-    .normalize('NFC')
-    .toLowerCase()
-    .replace(ARABIC_DIACRITICS, '')
-    .replace(/[أإآٱ]/g, 'ا')
-    .replace(/ى/g, 'ي')
-    .replace(/ة/g, 'ه')
-    .replace(/ؤ/g, 'و')
-    .replace(/ئ/g, 'ي')
-    .replace(/ـ/g, '')
-    .replace(NON_SEARCH_CHARS, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
 
 export function canonicalizeDirectoryQuery(value: string) {
   return normalizeDirectoryText(value)
@@ -385,7 +366,10 @@ export function resolveDirectoryIntent(raw: string, village?: string, contact?: 
     if (end > start && normalized[end - 1] === 'في') end--;
     break;
   }
-  return { q: words.slice(start, end).join(' '), village, contact };
+  const q = words.slice(start, end).join(' ');
+  const local = identifyLocality(q, village);
+  if (local && !local.conflict) village = local.place.village;
+  return { q, village, contact };
 }
 
 export function readDirectoryParams(params: DirectorySearchParams) {
@@ -434,7 +418,10 @@ export function queryDirectoryListings(
 
   const contact = normalizeDirectoryContact(options.contact);
   const counts = { all: 0, call: 0, whatsapp: 0, map: 0 };
-  const rawQuery = String(options.query || '').trim().slice(0, 100);
+  const input = String(options.query || '').trim().slice(0, 100);
+  const local = identifyLocality(input, normalizedVillage);
+  const rawQuery = local ? local.service : input;
+  const specialty = requestedService(rawQuery);
   const needsTradesperson = tradeRequest.test(normalizeDirectoryText(rawQuery));
   const query = canonicalizeDirectoryQuery(rawQuery).replace(/(^| )في(?= |$)/g, ' ').trim().replace(/ +/g, ' ');
   const ranked: Array<{ listing: DirectoryListing; rank: number }> = [];
@@ -442,8 +429,10 @@ export function queryDirectoryListings(
     if (options.excludeEmergency && listing.category === 'emergency') continue;
     if (options.category && listing.category !== options.category) continue;
     if (normalizedVillage && listing.village !== normalizedVillage) continue;
-    if (rawQuery && !matchesSearch(listing, query, needsTradesperson)) continue;
-    const rank = query ? directorySearchRelevance(listing, query) : 0;
+    if (local && (local.conflict || !isListingInLocality(listing, local.place))) continue;
+    if (rawQuery && !specialty && !matchesSearch(listing, query, needsTradesperson)) continue;
+    const rank = specialty ? specialtyRank(listing, specialty, rawQuery)
+      : query ? directorySearchRelevance(listing, query) : 0;
     if (query && !rank) continue;
     const available = {
       all: true,

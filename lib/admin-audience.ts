@@ -1,3 +1,7 @@
+import { identifyLocality, type LocalityCoverage } from './directory-places';
+import { contributionScope } from './directory-contribution';
+import { requestedService } from './directory-specialties';
+import { isFamilyQuery } from './family-search';
 import { categories, villages } from './data/base';
 import {
   createDirectoryHref, normalizeDirectoryContact, normalizeDirectoryText, queryDirectoryListings, readDirectoryParams,
@@ -55,15 +59,27 @@ export function reviewGap(gap: Phrase, listings: DirectoryListing[] | null) {
   const route = transport ? { vehicle: gap.vehicle, destination: gap.destination } : {};
   const path = category ? '/directory/' + category : '/directory';
   const options = { category, village, contact: normalizeDirectoryContact(contact), query: q };
-  const href = createDirectoryHref(path, { ...options, ...route }) + '#reach-options';
-  const outcome = (status: 'resolved' | 'contact' | 'filters' | 'place' | 'check' | 'unknown',
-    message: string, current: number | null = 0) => ({ ...gap, status, message, current, href });
+  const href = createDirectoryHref(path, { ...options, ...route, query: gap.query, village: gap.filterVillage }) + '#reach-options';
+  const scope = identifyLocality(q || '', village);
+  const service = requestedService(scope?.service ?? q ?? '');
+  const invitation = contributionScope({
+    village: scope?.place.village || village, locality: scope?.place.name, category, service,
+  });
+  const outcome = (status: 'resource' | 'resolved' | 'contact' | 'filters' | 'place' | 'check' | 'unknown',
+    message: string, current: number | null = 0) => ({
+      ...gap, status, message, current, href,
+      invitation: (status === 'place' || status === 'check') && !scope?.conflict
+        && (invitation.locality || invitation.service || invitation.category) ? invitation : null,
+    });
   if (!listings?.length || (gap.category !== 'all' && !category)) {
     return outcome('unknown', 'تعذرت المقارنة مع الدليل الحالي', null);
   }
   const candidates = transport ? filterTransportListings(listings, route) : listings;
   const result = queryDirectoryListings(candidates, options);
   if (result.total) return outcome('resolved', 'ظهرت نتائج الآن، راجع مدى مطابقتها', result.total);
+  if (isFamilyQuery(gap.query)) {
+    return outcome('resource', 'طلب معلومات عن العائلات. راجع سجل العائلات بدل إضافة نشاط.');
+  }
   if (result.counts.all) {
     const channel = contact === 'map' ? 'الموقع' : contact === 'call' ? 'رقم الاتصال' : 'رقم واتساب';
     return outcome('contact', 'فيه نتائج من غير فلتر التواصل. راجع ' + channel + ' للأنشطة المطابقة');
@@ -74,7 +90,12 @@ export function reviewGap(gap: Phrase, listings: DirectoryListing[] | null) {
   if (category && queryDirectoryListings(listings, { query: q, village }).total) {
     return outcome('filters', 'فيه نتائج خارج القسم المختار. راجع التصنيف');
   }
-  if (Object.hasOwn(reportingPlaces, normalizeDirectoryText(gap.query))) {
+  if (scope?.conflict) return outcome('filters', 'النجع تابع لقرية ' + scope.place.village + '. راجع اختيار القرية.');
+  if (scope?.service) {
+    const count = queryDirectoryListings(candidates, { ...options, query: scope.service }).total;
+    if (count) return outcome('place', 'فيه نتائج في نطاق القرية من غير تحديد النجع. راجع عناوينها.');
+  }
+  if (scope || Object.hasOwn(reportingPlaces, normalizeDirectoryText(gap.query))) {
     return outcome('place', 'اسم مكان معروف. راجع كتابة العناوين وتغطية الأنشطة في المنطقة');
   }
   if (village && village !== 'all' && queryDirectoryListings(listings, { query: q, category }).total) {
@@ -86,4 +107,4 @@ export function reviewGap(gap: Phrase, listings: DirectoryListing[] | null) {
 }
 
 export type ReviewedGap = ReturnType<typeof reviewGap>;
-export type Dashboard = Omit<AudienceReport, 'gaps'> & { gaps: ReviewedGap[] };
+export type Dashboard = Omit<AudienceReport, 'gaps'> & { gaps: ReviewedGap[]; coverage: LocalityCoverage[] | null };

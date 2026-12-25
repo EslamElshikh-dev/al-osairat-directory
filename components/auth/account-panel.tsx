@@ -14,6 +14,7 @@ import { CommunityLibraryPanel } from './community-library-panel';
 import { AdminAccessCard } from './admin-access-card';
 import { ensureClientSession, setClientSessionUser } from './client-session';
 import { ProfileAvatar } from './profile-avatar';
+import type { ContributionScope } from '@/lib/directory-contribution';
 import { rememberMemberReturnFromHash } from '@/lib/auth/member-return';
 
 type User = {
@@ -47,7 +48,7 @@ function SecurityUpgradeIcon() {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3 5.5 5.8v5.3c0 4.2 2.6 7.7 6.5 9.9 3.9-2.2 6.5-5.7 6.5-9.9V5.8L12 3Z" /><path d="M9 12.2 11 14l4-4.4" /></svg>;
 }
 
-export function AccountPanel() {
+export function AccountPanel({ contribution }: { contribution?: ContributionScope }) {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -196,7 +197,7 @@ export function AccountPanel() {
         />
       </div>
 
-      <div id="business-submissions" className="account-anchor-section"><BusinessSubmissionPanel /></div>
+      <div id="business-submissions" className="account-anchor-section"><BusinessSubmissionPanel contribution={contribution} /></div>
 
       <div id="ownership-claims" className="account-anchor-section"><OwnershipClaimPanel /></div>
 

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { categories, villages } from '@/lib/data/base';
 import { normalizeGoogleMapsUrl, validateBusinessSubmissionInput } from '@/lib/business-submission-validation';
+import { contributionLabel, type ContributionScope } from '@/lib/directory-contribution';
 import styles from './business-preview.module.css';
 import { BusinessPhotoPicker } from './business-photo-picker';
 
@@ -13,8 +14,21 @@ const allowedCategories=categories.filter(category=>!['emergency','government'].
 const statuses={pending:'قيد المراجعة',needs_changes:'يحتاج استكمال',approved:'تم الاعتماد',rejected:'لم يُعتمد'};
 const date=(value:string)=>new Intl.DateTimeFormat('ar-EG',{day:'numeric',month:'short',timeZone:'Africa/Cairo'}).format(new Date(value));
 
-export function BusinessSubmissionPanel() {
-  const [form,setForm]=useState<FormState>(empty);
+export function BusinessSubmissionPanel({ contribution = {} }: { contribution?: ContributionScope }) {
+  const [form,setForm]=useState<FormState>(() => ({
+    ...empty,
+    village: contribution.village || '',
+    locationDetails: contribution.locality || '',
+    category: contribution.category || '',
+  }));
+  const [showHint, setShowHint] = useState(Boolean(contributionLabel(contribution)));
+  function changeVillage(village: string) {
+    setForm(current => ({
+      ...current, village,
+      locationDetails: !requestId && current.locationDetails === contribution.locality ? '' : current.locationDetails,
+    }));
+    setError(''); setMessage('');
+  }
   const [contactKind,setContactKind]=useState('both');
   const [contact,setContact]=useState('');
   const [contactChanged,setContactChanged]=useState(false);
@@ -38,8 +52,9 @@ export function BusinessSubmissionPanel() {
     return()=>{active=false;};
   },[]);
   function update<K extends keyof FormState>(key:K,value:FormState[K]) {setForm(current=>({...current,[key]:value}));setError('');setMessage('');}
-  function reset(){setForm(empty);setContact('');setContactKind('both');setLink('');setRequestId('');setContactChanged(false);setLinkChanged(false);}
+  function reset(){setShowHint(false);setForm(empty);setContact('');setContactKind('both');setLink('');setRequestId('');setContactChanged(false);setLinkChanged(false);}
   function revise(item:Submission){
+    setShowHint(false);
     setContactChanged(false);setLinkChanged(false);setForm({...empty,...item});setRequestId(item.id);setContact(item.phone||item.whatsapp);
     setContactKind(item.phone&&item.whatsapp?'both':item.whatsapp?'whatsapp':'phone');
     setLink(item.googleMapsUrl||item.websiteUrl||'');setError('');setMessage('');
@@ -65,12 +80,16 @@ export function BusinessSubmissionPanel() {
     <header className="business-submission-heading"><div className="business-submission-heading__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M4 21V8l8-5 8 5v13M8 21v-6h8v6M8 9h8M12 5v8"/></svg></div><div><span>نشاطك أقرب لأهل بلدك</span><h2 id="business-submission-title">{requestId?'استكمل طلب نشاطك':'أضف نشاطك إلى الدليل'}</h2><p>عرّف الناس بخدمتك. اكتب البيانات وأرسلها إلى مالك الدليل للمراجعة.</p></div></header>
     <ol className="business-request-steps" aria-label="مراحل الطلب"><li><b>١</b>اكتب البيانات</li><li><b>٢</b>أرسل للمراجعة</li><li><b>٣</b>تابع الاعتماد</li></ol>
     <form ref={formRef} className="business-submission-form" onSubmit={submit}>
+      {showHint && <div className={styles.scope}>
+        <strong>اقتراح الإضافة · {contributionLabel(contribution)}</strong>
+        <span>راجع القرية والفئة وكمّل العنوان باسم الشارع أو أقرب علامة. تقدر تغيّر أي اختيار قبل الإرسال.</span>
+      </div>}
       <BusinessPhotoPicker paths={form.imagePaths} onChange={paths=>update('imagePaths',paths)} onBusy={setUploading} disabled={saving}/>
       <div className="business-submission-grid">
         <label><span>اسم النشاط <b>*</b></span><input name="businessName" value={form.businessName} onChange={event=>update('businessName',event.target.value)} minLength={2} maxLength={120} placeholder="الاسم اللي الناس تعرف نشاطك بيه" required autoComplete="organization"/></label>
         <label><span>الفئة <b>*</b></span><select value={form.category} onChange={event=>update('category',event.target.value)} required><option value="">اختر فئة النشاط</option>{allowedCategories.map(category=><option value={category.id} key={category.id}>{category.label}</option>)}</select></label>
         <label className="business-submission-field--wide"><span>رقم الاتصال أو الواتساب <b>*</b></span><div className="business-contact-row"><input aria-label="رقم التواصل" dir="ltr" inputMode="tel" value={contact} onChange={event=>{setContactChanged(true);setContact(event.target.value);}} maxLength={24} placeholder="01xxxxxxxxx" required/><select aria-label="استخدام رقم التواصل" value={contactKind} onChange={event=>{setContactChanged(true);setContactKind(event.target.value);}}><option value="both">اتصال وواتساب</option><option value="phone">اتصال فقط</option><option value="whatsapp">واتساب فقط</option></select></div><small>رقم النشاط الذي تريد إظهاره للجمهور بعد الاعتماد. للرقم الأرضي اختر «اتصال فقط».</small></label>
-        <label><span>القرية <small>اختياري</small></span><select value={form.village} onChange={event=>update('village',event.target.value)}><option value="">مركز العسيرات</option>{villages.filter(item=>item.name!=='مركز العسيرات').map(item=><option value={item.name} key={item.slug}>{item.name}</option>)}</select></label>
+        <label><span>القرية <small>اختياري</small></span><select value={form.village} onChange={event=>changeVillage(event.target.value)}><option value="">مركز العسيرات</option>{villages.filter(item=>item.name!=='مركز العسيرات').map(item=><option value={item.name} key={item.slug}>{item.name}</option>)}</select></label>
         <label><span>العنوان <small>اختياري</small></span><input value={form.locationDetails} onChange={event=>update('locationDetails',event.target.value)} maxLength={240} placeholder="الشارع أو أقرب علامة مميزة، إن وُجد"/></label>
         <label className="business-submission-field--wide"><span>رابط النشاط على خرائط Google أو الموقع الإلكتروني <small>اختياري</small></span><input dir="ltr" inputMode="url" value={link} onChange={event=>{setLinkChanged(true);setLink(event.target.value);}} maxLength={500} placeholder="https://maps.app.goo.gl/… أو https://…"/></label>
         <label className="business-submission-field--wide"><span>تفاصيل عن النشاط <b>*</b></span><textarea value={form.description} onChange={event=>update('description',event.target.value)} minLength={10} maxLength={800} rows={5} placeholder="بتقدّم إيه؟ اذكر خدماتك، تخصصك، ومواعيدك إن أحببت." required/><small>{form.description.length.toLocaleString('ar-EG')} / ٨٠٠ حرف</small></label>

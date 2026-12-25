@@ -297,14 +297,14 @@ export default async function VillagePage({
               {village.localities.slice(0, 8).map((locality) => (
                 <Link
                   key={locality}
-                  href={`/directory?village=${encodeURIComponent(village.name)}&q=${encodeURIComponent(locality)}`}
+                  prefetch={false} data-locality-search="" href={`/directory?village=${encodeURIComponent(village.name)}&q=${encodeURIComponent(locality)}#reach-options`}
                 >
                   {locality}<b aria-hidden="true">←</b>
                 </Link>
               ))}
               {village.localities.length > 8 && <details className={styles.localityMore}>
                 <summary>شوف باقي النجوع والتوابع · {(village.localities.length - 8).toLocaleString('ar-EG')} أسماء ↓</summary>
-                <div className={styles.localityLinks}>{village.localities.slice(8).map((locality) => <Link key={locality} href={`/directory?village=${encodeURIComponent(village.name)}&q=${encodeURIComponent(locality)}`}>{locality}</Link>)}</div>
+                <div className={styles.localityLinks}>{village.localities.slice(8).map((locality) => <Link key={locality} prefetch={false} data-locality-search="" href={`/directory?village=${encodeURIComponent(village.name)}&q=${encodeURIComponent(locality)}#reach-options`}>{locality}</Link>)}</div>
               </details>}
             </div>
           </div>

@@ -1,3 +1,4 @@
+import { requestedService, requestedServices } from './directory-specialties';
 import { categories, villages } from '@/lib/data';
 import { canonicalizeDirectoryQuery, queryDirectoryListings, resolveDirectoryIntent } from '@/lib/directory-query';
 import type { DirectoryCategory, DirectoryListing } from '@/lib/types';
@@ -64,7 +65,10 @@ function validCategory(value: string): DirectoryCategory | '' {
 export function inferCategory(term: string, explicit: string) {
   const selected = validCategory(explicit);
   if (selected) return selected;
-  const normalized = canonicalizeDirectoryQuery(resolveDirectoryIntent(term).q);
+  const query = resolveDirectoryIntent(term).q;
+  const specialty = requestedService(query);
+  if (specialty) return requestedServices[specialty].category;
+  const normalized = canonicalizeDirectoryQuery(query);
   return categoryRules.find((rule) => rule.pattern.test(normalized))?.category || '';
 }
 
