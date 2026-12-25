@@ -1,5 +1,5 @@
 import { categories } from './data/base';
-import { contributionHref } from './directory-contribution';
+import { contributionHref, contributionScope } from './directory-contribution';
 import { identifyLocality } from './directory-places';
 import { createDirectoryHref, queryDirectoryListings, type DirectoryContact } from './directory-query';
 import { requestedService } from './directory-specialties';
@@ -30,12 +30,28 @@ export function recoveryOptions(listings: DirectoryListing[], scope: Scope) {
   if (local?.conflict) offer(query, area, 'جرّب القرية التابعة لها المنطقة');
   if (local) offer(service, area, 'في نطاق ' + area);
   if (service && area !== 'all') offer(service, 'all', 'في كل العسيرات');
-  if (!links.length && category && query) {
+  if (!links.length && category && query && !specialty) {
     const label = categories.find(c => c.id === category)?.shortLabel;
     offer('', area, (label || 'القسم') + (area === 'all' ? ' في المركز' : ' في ' + area));
   }
-  return {
-    local, links, specialty,
-    contribute: contributionHref({ village: area, locality: local?.place.name, category, service: specialty }),
-  };
+  const invitation = contributionScope({ village: area, locality: local?.place.name, category, service: specialty });
+  let related: (typeof links)[number] | undefined;
+  // A tailor isn't evidence of a specific garment. Offer a separate search
+  // only when a broader craft query can actually help, retaining the contact filter.
+  if (!links.length && (specialty === 'robes' || specialty === 'tailoring') && !local?.conflict
+    && (!category || category === 'crafts' || category === 'shops')) {
+    for (const where of new Set([area, 'all'])) {
+      const options = { query: 'خياط', village: where, contact };
+      const count = queryDirectoryListings(listings, options).total;
+      if (count) {
+        related = {
+          href: createDirectoryHref('/directory', options) + '#reach-options',
+          label: where === 'all' ? 'محلات الخياطة في العسيرات' : 'محلات الخياطة في ' + where,
+          total: count,
+        };
+        break;
+      }
+    }
+  }
+  return { local, links, specialty, related, invitation, contribute: contributionHref(invitation) };
 }

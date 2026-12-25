@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520">
+  <rect width="800" height="520" fill="#f3eae2"/>
+  <circle cx="400" cy="263" r="199" fill="#ebd5c7"/>
+  <ellipse cx="407" cy="408" rx="210" ry="16" fill="#ba927e" opacity=".48"/>
+  <g stroke="#513741" stroke-width="7">
+    <rect x="266" y="147" width="148" height="233" rx="20" fill="#bf5e53"/>
+    <path d="M271 197l137 16-137 30 137 10-137 36 137 26-137 14m2 18 133-49-133-32 133-41-133-6" stroke="#f49a79" stroke-width="6" fill="none"/>
+    <rect x="247" y="129" width="186" height="37" rx="12" fill="#ffedc4"/>
+    <rect x="247" y="361" width="186" height="37" rx="12" fill="#ffedc4"/>
+    <rect x="445" y="245" width="107" height="147" rx="16" fill="#427970"/>
+    <path d="M450 271l96 15-96 28 96 13-96 23m2 15 92-24-92-42" fill="none" stroke="#87b4a1" stroke-width="6"/>
+    <rect x="431" y="222" width="135" height="33" rx="12" fill="#ffedc4"/>
+    <rect x="431" y="368" width="135" height="32" rx="12" fill="#ffedc4"/>
+    <path d="M532 116L368 341" fill="none" stroke-linecap="round" stroke-width="6"/>
+    <ellipse cx="526" cy="124" rx="8" ry="21" transform="rotate(36 526 124)" fill="#faeccc"/>
+    <path d="M527 126c-89-74-96 66-179 80" fill="none" stroke="#a04542"/>
+  </g>
+</svg>

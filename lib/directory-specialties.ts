@@ -10,15 +10,22 @@ export const requestedServices = {
 export type RequestedService = keyof typeof requestedServices;
 
 // Only match an explicit specialty. "تفاصيل" and "تقوية" are not service evidence.
-const tailoring = /(?:^| )(?:ال)?(?:خياط|خياطه|خياطين|ترزي|ترزيه|خياطات|حياكه|تفصيل ملابس|تفصيل جلاليب|تفصيل جلابيات|تفصيل جلابيه|تفصيل رجالي|تفصيل حريمي)(?: |$)/;
-const robes = /(?:^| )(?:ال)?(?:جلاليب|جلابيه|جلابيات)(?: |$)/;
-
+const tailoring = /(?:^| )(?:ال|لل)?(?:خياط|خياطه|خياطين|ترزي|ترزيه|خياطات|حياكه|تفصيل ملابس|تفصيل جلاليب|تفصيل جلابيات|تفصيل جلابيه|تفصيل رجالي|تفصيل حريمي|تفصيل فساتين|تفصيل بدل)(?: |$)/;
+const robes = /(?:^| )(?:ال|لل)?(?:جلاليب|جلابيه|جلابيات)(?: |$)/;
+const requirements = [
+  robes,
+  /(?:^| )(?:ال)?بلدي(?: |$)/,
+  /(?:^| )(?:ال|لل)?(?:بدل|بدله)(?: |$)/,
+  /(?:^| )(?:ال|لل)?(?:فساتين|فستان)(?: |$)/,
+  /(?:^| )(?:ال|لل)?(?:رجالي|رجال)(?: |$)/,
+  /(?:^| )(?:ال|لل)?(?:نسائي|حريمي|سيدات)(?: |$)/,
+];
 
 export function requestedService(query: string): RequestedService | undefined {
   const value = normalizeDirectoryText(query).replace(/^(?:ال)?خياطه و(?:ال)?تفصيل$/, 'خياطه');
-  if (/^(?:(?:محل|ورشه|مشغل|اتيليه) )?(?:ال)?(?:خياط|خياطه|خياطين|ترزي|ترزيه|خياطات|حياكه|تفصيل)(?: (?:ال)?(?:رجالي|حريمي|نسائي|رجال|سيدات|ملابس|جلاليب|جلابيه|جلابيات|بدل|فساتين))*$/.test(value)) return 'tailoring';
+  if (/^(?:(?:محل|ورشه|مشغل|اتيليه) )?(?:ال)?(?:خياط|خياطه|خياطين|ترزي|ترزيه|خياطات|حياكه|تفصيل)(?: (?:ال|لل)?(?:رجالي|حريمي|نسائي|رجال|سيدات|ملابس|جلاليب|جلابيه|جلابيات|بدل|بدله|فساتين|فستان))*$/.test(value)) return 'tailoring';
   if (/^(?:محل |بيع )?(?:ال)?(?:جلاليب|جلابيه|جلابيات)(?: رجالي| حريمي| بلدي)?$/.test(value)) return 'robes';
-  if (/^(?:(?:دكتور|دكتوره|اخصايي|اخصاييه|استشاري|عياده|مركز|طبيب|طبيبه) )?(?:ال)?(?:تغذيه|تخسيس|سمنه|دايت)(?: (?:و)?(?:ال)?(?:علاجيه|تغذيه|تخسيس|سمنه|نحافه))*$/.test(value)) return 'nutrition';
+  if (/^(?:(?:دكتور|دكتوره|دكاتره|اطباء|اخصايي|اخصاييه|استشاري|عياده|عيادات|مركز|طبيب|طبيبه) )?(?:ال)?(?:تغذيه|تخسيس|سمنه|دايت)(?: (?:و)?(?:ال)?(?:علاجيه|تغذيه|تخسيس|سمنه|نحافه))*$/.test(value)) return 'nutrition';
 }
 
 // Use the provider's own title and specialty. Recently submitted records can
@@ -37,9 +44,6 @@ export function specialtyRank(listing: DirectoryListing, kind: RequestedService,
     return evidence(/(?:^| )(?:ال)?(?:تخسيس|سمنه|حميه|دايت)(?: |$)/);
   }
   if (listing.category !== 'crafts' && listing.category !== 'shops') return 0;
-  if (kind === 'robes') return evidence(robes);
-  if (robes.test(normalized) && !evidence(robes)) return 0;
-  if (/(?:^| )(?:رجالي|رجال)(?: |$)/.test(normalized) && !evidence(/(?:^| )(?:رجالي|رجال|للرجال)(?: |$)/)) return 0;
-  if (/(?:^| )(?:نسائي|حريمي|سيدات)(?: |$)/.test(normalized) && !evidence(/(?:^| )(?:نسائي|حريمي|سيدات|للسيدات)(?: |$)/)) return 0;
-  return evidence(tailoring);
+  if (requirements.some(pattern => pattern.test(normalized) && !evidence(pattern))) return 0;
+  return evidence(kind === 'robes' ? robes : tailoring);
 }

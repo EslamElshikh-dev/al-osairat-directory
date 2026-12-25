@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { recoveryOptions } from '@/lib/directory-recovery';
 import { createDirectoryHref } from '@/lib/directory-query';
 import { requestedServices } from '@/lib/directory-specialties';
+import { ContributionCopy } from './contribution-copy';
 import { ActionIcon } from './action-icon';
 import styles from './directory-recovery.module.css';
 
@@ -10,7 +11,7 @@ type Options = ReturnType<typeof recoveryOptions>;
 export function DirectoryRecovery({ options, resetContact, otherContacts }: {
   options: Options; resetContact: string; otherContacts: number;
 }) {
-  const { local, links, contribute, specialty } = options;
+  const { local, links, contribute, specialty, related, invitation } = options;
   const place = local?.place;
   const service = specialty && requestedServices[specialty].label;
   const placeLabel = place ? place.name + ' · ' + place.village : 'دليل العسيرات';
@@ -33,6 +34,13 @@ export function DirectoryRecovery({ options, resetContact, otherContacts }: {
           <span>{link.label}</span><b>{link.total.toLocaleString('ar-EG')} نتيجة</b><ActionIcon name="arrow" />
         </Link>)}
       </div>}
+      {related && !otherContacts && <div className={styles.routes}>
+        <strong>ممكن تسأل محلات الخياطة</strong>
+        <p>نوع الملابس المطلوب مش مذكور في بيانات المحلات دي. اتأكد منهم قبل ما تروح.</p>
+        <Link href={related.href} rel="nofollow" prefetch={false}>
+          <span>{related.label}</span><b>{related.total.toLocaleString('ar-EG')} نتيجة</b><ActionIcon name="arrow" />
+        </Link>
+      </div>}
       <div className={styles.more}>
         {place && <Link prefetch={false} href={'/villages/' + place.slug + '#localities'}>دليل {place.village}</Link>}
         {place && local.service && <Link href={createDirectoryHref('/directory', { query: place.name, village: place.village }) + '#reach-options'} prefetch={false}>استكشف {place.name}</Link>}
@@ -45,6 +53,7 @@ export function DirectoryRecovery({ options, resetContact, otherContacts }: {
       <h3>{service ? 'بتقدّم خدمة ' + service + '؟' : 'عندك نشاط في ' + (place?.name || 'العسيرات') + '؟'}</h3>
       <p>راجع الاسم والعنوان ورقم الشغل قبل الإرسال. كل إضافة بتمر بالمراجعة قبل النشر.</p>
       <Link prefetch={false} rel="nofollow" href={contribute}>أضف نشاطك للمراجعة <ActionIcon name="arrow" /></Link>
+      {(invitation.locality || invitation.service) && <ContributionCopy scope={invitation} inverse />}
     </aside>
   </section>;
 }

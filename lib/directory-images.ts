@@ -34,6 +34,10 @@ type ListingImage = {
 const listingImages = activityImageManifest as Record<string, ListingImage>;
 
 const curatedListingImages: Record<string, ListingImage> = {
+  'crafts-ترزي-رجال-ابن-البلد-اولاد-حمزة': { src: '/images/activities/ibn-el-balad-shirt.svg' },
+  'crafts-المحبة-للخياطة-شارع-السويقة': { src: '/images/activities/suweiqa-sewing-machine.svg' },
+  'crafts-ترزي-المحبه-العجوبية': { src: '/images/activities/agoubia-threads.svg' },
+  'crafts-ترزي-البطل-المساعيد': { src: '/images/activities/masaeed-tailor-shears.svg' },
   'education-مدرسة-عوامر-العسيرات-الاعدادية': { src: '/images/activities/awamer-preparatory-school.svg' },
   'education-معهد-عوامر-العسيرات': { src: '/images/activities/awamer-azhar-institute.svg' },
   'worship-مسجد-ال-النميسي-عوامر-العسيرات': { src: '/images/activities/awamer-al-nemaisi-mosque.svg' },

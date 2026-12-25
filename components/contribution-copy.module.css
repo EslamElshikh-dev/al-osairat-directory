@@ -1,0 +1,11 @@
+.copy { display:grid; gap:6px; min-width:0; width:100%; }
+.copy button,.copy textarea { width:100%; min-width:0; font:inherit; font-size:.86rem; line-height:1.65; font-weight:750; border-radius:11px; border:1px solid #b8d2bf; padding:9px; color:#205139; background:white; min-height:44px; }
+.copy button { cursor:pointer; }
+.copy button:hover { background:#e6f3e8; }
+.copy button:focus-visible,.copy textarea:focus-visible { outline:3px solid #ce9b40; outline-offset:3px; }
+.copy small { text-align:center; font-size:.79rem; line-height:1.8; color:#28513c; }
+.copy small:empty { display:none; }
+.copy textarea { resize:vertical; width:100%; inline-size:0; min-inline-size:100%; font-weight:500; }
+.copy[data-inverse=true] button { background:#ffffff0c; border-color:#ffffff70; color:#fff; }
+.copy[data-inverse=true] button:hover { background:#ffffff22; }
+.copy[data-inverse=true] small { color:#f9e2ab; }

@@ -68,5 +68,35 @@ test('Cairo audience, engagement and service demand stay private and deduplicate
     assert.doesNotMatch(JSON.stringify(result),/visitor_|session_|٠١٠|مترجم/);
     await add(3,11,-86400);await add(3,11,-86380,'/news');
     assert.equal((await run()).audience.engaged,4,'do not sum daily uniques');
+
+    // A successful search with a different contact filter, a navigation or a
+    // legacy open cannot confirm that the old zero has since returned results.
+    const observed = async () => (await run()).gaps.find(g=>g.service==='الخياطة والتفصيل' && g.contact==='call').laterVisitors;
+    assert.equal(await observed(),0);
+    const attempt=async(v,s,t,mode,count,term='خياط',contact='call')=>{
+      await add(v,s,t-1);
+      await add(v,s,t,'/directory','directory_search',term,count,mode,contact);
+    };
+    await attempt(10,20,30,'navigation',2);
+    await add(10,20,31,'/directory','engaged_visit');
+    await attempt(10,21,34,null,2);
+    await add(10,21,35,'/directory','engaged_visit');
+    await attempt(10,22,38,'intent',2,'خياط','map');
+    assert.equal(await observed(),0);
+    await attempt(10,23,42,'intent',2);
+    await attempt(10,24,45,'suggestion',2,'خَيّاط');
+    assert.equal(await observed(),1);
+    await attempt(11,25,49,'intent',2);
+    assert.equal(await observed(),2);
+    await attempt(11,26,55,'intent',0);
+    assert.equal(await observed(),0,'a more recent miss resets the positive evidence');
+    await attempt(11,27,60,'intent',0,'جلابية','all');
+    await attempt(12,28,65,'intent',0,'جلاليب','all');
+    await attempt(11,29,70,'intent',0,'تفصيل جلابية','all');
+    const services=(await run()).services;
+    assert.deepEqual(services.find(s=>s.service==='الجلابيات'),
+      {service:'الجلابيات',visitors:2,searches:2,missed:2,missedVisitors:2});
+    assert.equal(services.find(s=>s.service==='الخياطة والتفصيل').visitors,4);
+
   } finally {await db.close();}
 });
