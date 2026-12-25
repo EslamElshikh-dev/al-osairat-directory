@@ -15,8 +15,11 @@ export const metadata = buildPageMetadata({
   path: '/jobs',
 });
 
-export default async function JobsPage() {
-  const { jobs, available } = await getLocalJobs();
+export default async function JobsPage({ searchParams }: {
+  searchParams: Promise<{ village?: string | string[] }>;
+}) {
+  const [{ jobs, available }, { village }] = await Promise.all([getLocalJobs(), searchParams]);
+  const initialVillage = jobAreas.find(name => name === village);
   const places = jobAreas;
   const schema = {
     '@context': 'https://schema.org', '@type': 'CollectionPage',
@@ -47,7 +50,7 @@ export default async function JobsPage() {
       </div>
     </section>
     <div className={`shell ${styles.steps}`} aria-label="خطوات قسم الوظائف"><span><b>01</b> اختار العسيرات أو أي مركز في سوهاج</span><span><b>02</b> راجع المصدر واتواصل للتقديم</span><span><b>03</b> شارك فرصتك أو خبرتك</span></div>
-    <JobsBoard jobs={jobs} places={places} available={available} />
+    <JobsBoard key={initialVillage} initialVillage={initialVillage} jobs={jobs} places={places} available={available} />
     <section className={`shell ${styles.sourceDirectory}`} aria-labelledby="job-sources-title">
       <div><span className="eyebrow eyebrow--dark">وسّع دائرة البحث</span><h2 id="job-sources-title">مصادر أخرى لفرص سوهاج</h2><p>روابط مباشرة لمنصات التوظيف والمصادر المحلية. كل منصة تعرض فرصها وشروط التقديم؛ ظهور الرابط لا يعني اعتماد كل إعلان فيها.</p></div>
       <div className={styles.sourceCards}>

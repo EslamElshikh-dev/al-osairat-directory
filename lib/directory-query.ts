@@ -1,4 +1,6 @@
 import { hasListingMap, phoneHref, whatsappHref } from './site';
+import { villages } from './data/base';
+import { contactRequest } from './sand/intent';
 import type { DirectoryCategory, DirectoryListing } from './types';
 
 export const DIRECTORY_PAGE_SIZE = 24;
@@ -26,7 +28,7 @@ const categorySearchTerms: Record<DirectoryCategory, string> = {
 
 const synonymGroups = [
   ['دكتور', 'دكتوره', 'طبيب', 'طبيبه', 'د'],
-  ['صيدليه', 'صيدليات'],
+  ['صيدليه', 'صيدليات', 'الصيدليه', 'الصيدليات'],
   ['سباك', 'سباكه', 'السباك', 'سباكين', 'السباكه'],
   ['كهربائي', 'كهرباء', 'كهربا', 'الكهربائي', 'الكهرباء'],
   ['نجار', 'نجاره', 'النجار', 'النجاره', 'نجارين'],
@@ -34,7 +36,10 @@ const synonymGroups = [
   ['مطعم', 'مطاعم'],
   ['حرفي', 'حرفيين', 'حرفيون'],
   ['معمل', 'معامل', 'مختبر', 'مختبرات', 'تحاليل'],
-  ['حضانه', 'حضانات', 'روضه', 'روضات'],
+  ['حضانه', 'حضانات', 'روضه', 'روضات', 'الحضانه', 'الحضانات'],
+  ['مدرسه', 'مدارس', 'المدرسه', 'المدارس'],
+  ['عياده', 'عيادات', 'العياده', 'العيادات'],
+  ['معهد', 'معاهد', 'المعهد', 'المعاهد'],
   ['اسنان', 'dentist', 'dental'],
   ['اطفال', 'طفل'],
 ];
@@ -190,19 +195,51 @@ const tradeRequest = /^(?:ال)?(?:سباك|سباكين|نجار|نجارين|�
 const categoryIntents = new Map<string, DirectoryCategory>([
   ['صيدليه', 'pharmacies'], ['مدرسه', 'education'], ['مدارس', 'education'],
   ['محامي', 'lawyers'], ['مطعم', 'restaurants'], ['دكتور', 'doctors'],
+  ['دكاتره', 'doctors'], ['اطباء', 'doctors'], ['اسنان', 'doctors'],
+  ['معمل', 'doctors'], ['حضانه', 'education'], ['مواصلات', 'transport'],
+  ['عياده', 'doctors'], ['معهد', 'education'],
 ]);
+
+// A category can contain multiple services. Check a requested specialty against
+// the provider's own identity, never the category keywords or its street address.
+const specificServices = new Map<string, RegExp>([
+  ['صيدليه', /(?:^| )(?:ال)?(?:صيدليه|صيدليات|صيدله|pharmacy)(?: |$)/],
+  ['مدرسه', /(?:^| )(?:ال)?(?:مدرسه|مدارس)(?: |$)/],
+  ['حضانه', /(?:^| )(?:ال)?(?:حضانه|حضانات|روضه|رياض اطفال)(?: |$)/],
+  ['معهد', /(?:^| )(?:ال)?(?:معهد|معاهد)(?: |$)/],
+  ['معمل', /(?:^| )(?:ال)?(?:معمل|معامل|مختبر|مختبرات|تحاليل)(?: |$)/],
+  ['اسنان', /(?:^| )(?:ال)?(?:اسنان|dentist|dental)(?: |$)/],
+  ['مطعم', /(?:^| )(?:ال)?(?:مطعم|مطاعم|وجبات|فطاير|بروست|شاورما|ساندويتشات|بيتزا)(?: |$)/],
+]);
+
+function matchesService(listing: DirectoryListing, term: string) {
+  const specific = specificServices.get(term);
+  if (specific) return specific.test(normalizeDirectoryText(listing.title + ' ' + (listing.subCategory || '')));
+  if (['دكتور', 'دكاتره', 'اطباء', 'عياده'].includes(term)) {
+    const title = normalizeDirectoryText(listing.title);
+    if (/^(?:ال)?(?:معمل|معامل|مختبر|خدمات تمريض|مستشفي|حضانه)(?: |$)/.test(title)) return false;
+    const specialty = normalizeDirectoryText(listing.subCategory || '');
+    return !/تمريض|غسيل كلوي|تحاليل/.test(specialty)
+      && /(?:^| )(?:ال)?(?:د|دكتور|دكتوره|طبيب|طبيبه|عياده|عيادات|اخصايي|اخصاييه|استشاري|استشاريه|اطفال|اسنان|باطنه|عظام|جلديه|عيون|نساء|جراحه)(?: |$)/.test(title + ' ' + specialty);
+  }
+  return true;
+}
 
 function matchesSearch(listing: DirectoryListing, normalizedQuery: string, needsTradesperson: boolean) {
   if (!normalizedQuery) return false;
-  const intent = categoryIntents.get(normalizedQuery);
-  if (intent && listing.category !== intent) return false;
-
   const queryTokens = Array.from(new Set(normalizedQuery.split(' ').filter(Boolean)));
   if (!queryTokens.length) return false;
+  const intent = categoryIntents.get(queryTokens[0]);
+  if (intent && (listing.category !== intent || !matchesService(listing, queryTokens[0]))) return false;
   if (needsTradesperson) {
     if (listing.category !== 'crafts') return false;
     const services = normalizedField([listing.subCategory, listing.title, listing.description].filter(Boolean).join(' '));
     if (!services.includes(queryTokens[0])) return false;
+  }
+  // A street or next-door clinic is not the requested provider.
+  if (intent && queryTokens.length > 1) {
+    const service = normalizedField([listing.title, listing.subCategory, listing.description, listing.locality, listing.village].join(' '));
+    if (tokenMatchRatio(service, queryTokens.slice(1)) < 1) return false;
   }
 
   // For compound searches such as "حضانات جزيرة أولاد حمزة", require every
@@ -316,13 +353,52 @@ export type DirectorySearchParams = Partial<Record<
   'q' | 'village' | 'page' | 'vehicle' | 'destination' | 'contact', string | string[]
 >>;
 
+// Longest name first: «جزيرة أولاد حمزة» and «أولاد حمزة» are separate villages.
+const villageNames = villages.filter(({ name }) => name !== 'مركز العسيرات')
+  .map(({ name }) => ({ name, key: normalizeDirectoryText(name) }))
+  .sort((a, b) => b.key.length - a.key.length);
+
+// Resolve the same filters for the full page and the instant suggestions.
+// Preserve the original spelling of the remaining words in the editable field.
+export function resolveDirectoryIntent(raw: string, village?: string, contact?: string) {
+  const words = raw.trim().split(/\s+/).filter(Boolean);
+  const normalized = words.map(normalizeDirectoryText);
+  const request = contactRequest(normalized.join(' '));
+  const lead = normalized.join(' ').match(/^(?:(?:لو سمحت|ممكن|عايز|عايزه|عاوز|عاوزه|محتاج|محتاجه|بدور علي|ابحث عن) )+/)?.[0];
+  const prefix = request.prefixLength || (lead ? lead.trim().split(' ').length : 0);
+  const start = prefix < words.length ? prefix : 0;
+  if (start && normalizeDirectoryContact(contact) === 'all') contact = request.contact;
+  let end = words.length;
+  // Keep «فرع العسيرات» and «عوامر العسيرات» intact.
+  if (end - start > 2 && normalized.slice(-2).join(' ') === 'في العسيرات') end -= 2;
+  else if (end - start > 3 && normalized.slice(-3).join(' ') === 'في مركز العسيرات') end -= 3;
+  for (const { name, key } of villageNames) {
+    const length = key.split(' ').length;
+    if (end - start < length) continue;
+    const tail = normalized.slice(end - length).join(' ');
+    if (tail !== key && tail !== 'ب' + key) continue;
+    // Keep an explicit, different scope instead of switching to a second village.
+    if (village && village !== 'all' && normalizeDirectoryText(village) !== key) break;
+    village = name;
+    end -= length;
+    if (end > start && normalized[end - 1] === 'قريه') end--;
+    if (end > start && normalized[end - 1] === 'في') end--;
+    break;
+  }
+  return { q: words.slice(start, end).join(' '), village, contact };
+}
+
 export function readDirectoryParams(params: DirectorySearchParams) {
   function first(value?: string | string[]) {
     return (Array.isArray(value) ? value[0] : value)?.trim().slice(0, 100);
   }
+  const q = first(params.q);
+  const village = first(params.village);
+  const choice = normalizeDirectoryContact(first(params.contact));
+  const contact = choice === 'all' ? undefined : choice;
   return {
-    q: first(params.q), village: first(params.village), page: first(params.page),
-    vehicle: first(params.vehicle), destination: first(params.destination), contact: first(params.contact),
+    ...(q ? resolveDirectoryIntent(q, village, contact) : { q, village, contact }),
+    page: first(params.page), vehicle: first(params.vehicle), destination: first(params.destination),
   };
 }
 

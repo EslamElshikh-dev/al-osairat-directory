@@ -27,13 +27,14 @@ export default async function CommunityPage() {
       <section className="community-activity-hero">
         <div className="shell community-activity-hero__inner">
           <div>
-            <span>Community V2.3</span>
+            <span>من تجارب أهل البلد</span>
             <h1>نبض مجتمع دليل العسيرات</h1>
             <p>
               مساحة تجمع أحدث التقييمات والردود المنشورة من الأعضاء الذين اختاروا الظهور العام.
               لا نعرض نشاط الحسابات الخاصة، ولا هوية من ضغط «مفيد» أو «إعجاب».
             </p>
             <div className="community-activity-hero__actions">
+              <Link prefetch={false} href="/#member-reviews-site-site">شارك رأيك في الدليل</Link>
               <Link href="/members">استكشف الأعضاء</Link>
               <Link href="/account">إدارة صفحتي</Link>
             </div>
@@ -108,7 +109,7 @@ export default async function CommunityPage() {
         )}
       </section>
 
-      <section className="shell community-activity-content">
+      <section id="activity" className="shell community-activity-content">
         <div className="community-members-heading">
           <div>
             <span>المساهمات العامة</span>
@@ -124,7 +125,8 @@ export default async function CommunityPage() {
           <div className="community-members-empty community-activity-empty">
             <span aria-hidden="true">✦</span>
             <strong>لا توجد مساهمات عامة ظاهرة بعد</strong>
-            <p>سيظهر النشاط هنا تلقائيًا عندما يفعّل أعضاء المجتمع صفحاتهم العامة.</p>
+            <p>لما عضو يختار إظهار صفحته للعامة، هتظهر مشاركاته المنشورة هنا.</p>
+            <Link href="/#member-reviews-site-site" className="button button--primary">شارك بتجربتك في الدليل</Link>
           </div>
         )}
       </section>

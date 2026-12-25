@@ -8,6 +8,7 @@ import { ListingCard } from '@/components/listing-card';
 import { BlogCard } from '@/components/blog-card';
 import { CategoryVisual } from '@/components/category-visual';
 import { BrandMark } from '@/components/brand-mark';
+import { ActionIcon } from '@/components/action-icon';
 import { HomeRouteIcon } from '@/components/home-route-icon';
 import { FaqSection } from '@/components/faq-section';
 import { HomeMemberReviews } from '@/components/home-member-reviews';
@@ -92,11 +93,17 @@ export default async function HomePage() {
         <div className="shell us-hero__grid">
           <div className="us-hero__intro">
             <div className="us-hero__eyebrow"><span>من قلب سوهاج</span><span>من أهل البلد، لأهل البلد</span></div>
-            <h1 id="us-hero-title">العسيرات…<br /><em>بلدك بين إيديك.</em></h1>
-            <p>دكتور تطمّن عنده، صنعة تحتاجها، أو شغل قريب منك.<br className="us-desktop-break" /> دوّر في بلدك وقراها… والباقي علينا.</p>
+            <h1 id="us-hero-title">العسيرات <em>بين إيديك</em></h1>
+            <p>دوّر على خدمة في قريتك، واتصل بصاحبها أو شوف مكانها على الخريطة.</p>
           </div>
           <div className="us-hero__search">
             <SmartLocalCompass villages={villages.filter((village) => village.name !== 'مركز العسيرات').map(({ name, slug }) => ({ name, slug }))} />
+            <nav className={styles.quick} aria-label="خدمات أهل العسيرات">
+              <Link prefetch={false} href="/news#latest-news"><HomeRouteIcon kind="news" />الأخبار</Link>
+              <Link prefetch={false} href="/jobs#opportunities"><HomeRouteIcon kind="jobs" />فرص شغل</Link>
+              <Link prefetch={false} href="/community#activity"><HomeRouteIcon kind="community" />تجارب الناس</Link>
+              <Link prefetch={false} href="/contribute"><ActionIcon name="add" />أضف نشاطك</Link>
+            </nav>
           </div>
           <div className="us-hero__stats" aria-label="تغطية دليل العسيرات">
             <span><b>{allListings.length.toLocaleString('ar-EG')}</b><small>سجل منشور</small></span>
@@ -121,62 +128,11 @@ export default async function HomePage() {
         </nav>
       </section>
 
-      <section className="home-route-rail shell" aria-labelledby="home-route-title">
-        <div className="home-route-rail__intro">
-          <span className="eyebrow eyebrow--dark">من هنا تبدأ</span>
-          <h2 id="home-route-title">كل مشوار… وله باب</h2>
-          <p>خدمة محتاجها، حكاية تحبها، أو فرصة مستنيها. اختار مشوارك وابدأ من هنا.</p>
-        </div>
-        <div className="home-route-rail__grid">
-          <Link prefetch={false} href="/directory" className="home-route-card home-route-card--primary">
-            <span className="home-route-card__index" aria-hidden="true">01</span>
-            <HomeRouteIcon kind="directory" />
-            <span className="home-route-card__kicker">بحث مباشر</span>
-            <strong>عايز خدمة دلوقتي؟</strong>
-            <small>ابحث بالاسم أو التخصص أو القرية، ووصل للنتيجة في أقل خطوات.</small>
-            <span className="home-route-card__cta">افتح الدليل <b aria-hidden="true">←</b></span>
-            <span className={styles.routeCoverage}>{allListings.length.toLocaleString('ar-EG')} سجل منشور · {categories.length.toLocaleString('ar-EG')} قسم</span>
-          </Link>
-          <Link prefetch={false} href="/villages" className="home-route-card">
-            <span className="home-route-card__index" aria-hidden="true">02</span>
-            <HomeRouteIcon kind="village" />
-            <span className="home-route-card__kicker">حسب المكان</span>
-            <strong>ابدأ من قريتك</strong>
-            <small>استكشف كل قرية وما نُشر فيها من خدمات ونجوع وتوابع.</small>
-            <span className="home-route-card__cta">استكشف القرى <b aria-hidden="true">←</b></span>
-          </Link>
-          <Link prefetch={false} href="/community" className="home-route-card">
-            <span className="home-route-card__index" aria-hidden="true">03</span>
-            <HomeRouteIcon kind="community" />
-            <span className="home-route-card__kicker">نبض الناس</span>
-            <strong>شوف المجتمع بيقول إيه</strong>
-            <small>نقاشات وتجارب وردود أعضاء الدليل في مساحة محلية واحدة.</small>
-            <span className="home-route-card__cta">ادخل المجتمع <b aria-hidden="true">←</b></span>
-          </Link>
-          <Link prefetch={false} href="/news" className="home-route-card">
-            <span className="home-route-card__index" aria-hidden="true">04</span>
-            <HomeRouteIcon kind="news" />
-            <span className="home-route-card__kicker">آخر المستجدات</span>
-            <strong>اعرف الجديد في العسيرات</strong>
-            <small>موجز أخبار محلي مرتب مع الرجوع للمصدر الأصلي عند القراءة.</small>
-            <span className="home-route-card__cta">تابع الأخبار <b aria-hidden="true">←</b></span>
-          </Link>
-          <Link prefetch={false} href="/jobs" className="home-route-card home-route-card--jobs">
-            <span className="home-route-card__index" aria-hidden="true">05</span>
-            <HomeRouteIcon kind="jobs" />
-            <span className="home-route-card__kicker">رزق أهل البلد</span>
-            <strong>شغل قريب من دارك</strong>
-            <small>فرص العسيرات وقراها، ووظائف مراكز سوهاج كلها في مكان واحد.</small>
-            <span className="home-route-card__cta">شوف الوظائف <b aria-hidden="true">←</b></span>
-          </Link>
-        </div>
-      </section>
-
       <section id="services" className="section shell home-category-section">
         <div className="section-heading section-heading--editorial">
           <div>
             <span className="eyebrow eyebrow--dark">أقسام الموسوعة</span>
-            <h2>مشاوير يومك… أقرب مما تتخيل</h2>
+            <h2>خدمات العسيرات حسب القسم</h2>
             <p>صحتك، بيتك، وشغلك. كل قسم يفتح لك بابًا للخدمات المنشورة في بلدك وقراها.</p>
             <small className={styles.serviceNote}>صور الأقسام تعبيرية للتوضيح.</small>
           </div>
@@ -216,7 +172,7 @@ export default async function HomePage() {
           <div className="section-heading section-heading--editorial">
             <div>
               <span className="eyebrow eyebrow--dark">قرى تجمعنا</span>
-              <h2>كل قرية… باب لحكاية</h2>
+              <h2>خدمات كل قرية ونجوعها</h2>
               <p>ابدأ من قريتك وشوف خدماتها ونجوعها. القرى هنا مرتبة حسب عدد السجلات المنشورة في الدليل.</p>
             </div>
             <Link prefetch={false} href="/villages" className="text-link text-link--arrow">كل قرى العسيرات <b aria-hidden="true">←</b></Link>

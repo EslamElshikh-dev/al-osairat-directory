@@ -170,7 +170,8 @@
   gap: 18px;
 }
 .status-card__loading-head .status-card__mark { margin: 0; }
-.status-card__loading-head h1 {
+.status-card__loading-head strong {
+  display: block;
   margin-top: 4px;
   font-size: clamp(28px,4.4vw,43px);
 }

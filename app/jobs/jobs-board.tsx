@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { useMemo, useState, type FormEvent } from 'react';
+import { localMatcher, savedJobIds, setVillageInUrl } from '@/lib/local-filters';
+import { useLocalStorageValue, setLocalStorageValue } from '@/lib/use-browser-state';
 import type { LocalJob } from '@/lib/jobs';
 import { isOsairatJobArea, osairatJobAreas, widerJobAreas } from '@/lib/jobs-geography';
 import styles from './jobs.module.css';
@@ -21,7 +23,9 @@ function contactHref(job: LocalJob) {
   } catch { return '#participate'; }
 }
 
-function JobCard({ job }: { job: LocalJob }) {
+const savedKey = 'usayrat-saved-jobs-v1';
+
+function JobCard({ job, saved, onSave }: { job: LocalJob; saved: boolean; onSave: () => void }) {
   const outbound = job.contact_kind === 'whatsapp' || job.contact_kind === 'link';
   return <article className={styles.jobCard} id={`job-${job.id}`}>
     <div className={styles.cardTop}>
@@ -34,6 +38,11 @@ function JobCard({ job }: { job: LocalJob }) {
     <div className={styles.tags}><span>⌖ {job.village}</span><span>{job.field}</span>{job.work_type && <span>{workLabels[job.work_type]}</span>}</div>
     <p className={styles.cardDescription}>{job.description}</p>
     {job.experience && <p className={styles.experience}><b>الخبرة:</b> {job.experience}</p>}
+    <button type="button" className={styles.save} aria-pressed={saved} onClick={onSave}
+      aria-label={`حفظ إعلان ${job.title} على هذا الجهاز`}>
+      <svg viewBox="0 0 24 24" width="19" height="19" fill={saved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z" strokeLinejoin="round" /></svg>
+      {saved ? 'محفوظ على جهازك' : 'احفظ الإعلان'}
+    </button>
     <div className={styles.cardFoot}>
       <a href={contactHref(job)} target={outbound ? '_blank' : undefined} rel={outbound ? 'noopener noreferrer external nofollow' : undefined}>
         {job.origin === 'external' ? 'راجع الإعلان وطريقة التقديم' : job.kind === 'offer' ? 'اتواصل مع صاحب الفرصة' : 'اتواصل مع صاحب الخبرة'} <span aria-hidden="true">↗</span>
@@ -96,28 +105,116 @@ function PublishForm({ mode, places }: { mode: Mode; places: string[] }) {
   </div>;
 }
 
-export function JobsBoard({ jobs, places, available }: { jobs: LocalJob[]; places: string[]; available: boolean }) {
+export function JobsBoard({ jobs, places, available, initialVillage = '' }: {
+  jobs: LocalJob[]; places: string[]; available: boolean; initialVillage?: string;
+}) {
   const [kind, setKind] = useState<Mode>('offer');
   const [publishKind, setPublishKind] = useState<Mode>('offer');
   const [scope, setScope] = useState<'all' | 'osairat' | 'sohag'>('all');
-  const [village, setVillage] = useState('');
+  const [village, setVillage] = useState(initialVillage);
   const [query, setQuery] = useState('');
-  const filtered = useMemo(() => jobs.filter((job) => {
-    const matches = [job.title, job.field, job.description, job.organization || ''].join(' ').toLocaleLowerCase('ar').includes(query.trim().toLocaleLowerCase('ar'));
-    return job.kind === kind && (!village || job.village === village)
-      && (scope === 'all' || (scope === 'osairat' ? isOsairatJobArea(job.village) : !isOsairatJobArea(job.village))) && matches;
-  }), [jobs, kind, village, query, scope]);
-  const offers = jobs.filter((job) => job.kind === 'offer').length;
-  const seekers = jobs.length - offers;
+  const [workType, setWorkType] = useState('');
+  const [onlySaved, setOnlySaved] = useState(false);
+  const rawSaved = useLocalStorageValue(savedKey);
+  const saved = useMemo(() => savedJobIds(rawSaved, new Set(jobs.map(job => job.id))), [jobs, rawSaved]);
+
+  function toggle(id: string) {
+    const next = new Set(saved);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setLocalStorageValue(savedKey, JSON.stringify([...next]));
+  }
+
+  function chooseVillage(name: string) {
+    setVillage(name);
+    setVillageInUrl(name, 'opportunities');
+  }
+
+  function chooseScope(area: typeof scope) {
+    setScope(area);
+    chooseVillage('');
+  }
+
+  function resetFilters() {
+    chooseScope('all');
+    setQuery('');
+    setWorkType('');
+    setOnlySaved(false);
+  }
+
+  const results = useMemo(() => {
+    const matches = localMatcher(query);
+    return jobs.filter(job =>
+      (!village || job.village === village)
+      && (!workType || job.work_type === workType)
+      && (!onlySaved || saved.has(job.id))
+      && (scope === 'all' || (scope === 'osairat' ? isOsairatJobArea(job.village) : !isOsairatJobArea(job.village)))
+      && matches(job.title, job.field, job.description, job.organization, job.village, job.experience));
+  }, [jobs, village, query, scope, onlySaved, workType, saved]);
+  const filtered = results.filter(job => job.kind === kind);
+  const offers = results.filter(job => job.kind === 'offer').length;
+  const seekers = results.length - offers;
+  const hasFilters = Boolean(village || query || workType || onlySaved || scope !== 'all');
 
   return <>
     <section className={`shell ${styles.board}`} id="opportunities" aria-labelledby="jobs-board-title">
       <div className={styles.sectionHeading}><div><span>فرص من العسيرات لكل سوهاج</span><h2 id="jobs-board-title">دوّر في بلدك، ووسّع دايرة الفرص</h2><p>اختار العسيرات وقراها أو بقية المراكز. مشاركات الأهالي بتتراجع قبل النشر، والفرص من مصادر عامة معاها رابط المصدر؛ اتأكد من استمرار الإعلان وشروطه قبل التقديم.</p></div><strong>{jobs.length.toLocaleString('ar-EG')} إعلان منشور</strong></div>
       <div className={styles.boardFrame}>
         <div className={styles.tabs} role="group" aria-label="نوع الإعلانات"><button type="button" aria-pressed={kind === 'offer'} onClick={() => setKind('offer')}>فرص عمل <b>{offers.toLocaleString('ar-EG')}</b></button><button type="button" aria-pressed={kind === 'seeker'} onClick={() => setKind('seeker')}>باحثون عن شغل <b>{seekers.toLocaleString('ar-EG')}</b></button></div>
-        <div className={styles.scope} role="group" aria-label="نطاق الوظائف"><button type="button" aria-pressed={scope === 'all'} onClick={() => { setScope('all'); setVillage(''); }}>كل سوهاج</button><button type="button" aria-pressed={scope === 'osairat'} onClick={() => { setScope('osairat'); setVillage(''); }}>العسيرات وقراها</button><button type="button" aria-pressed={scope === 'sohag'} onClick={() => { setScope('sohag'); setVillage(''); }}>باقي المراكز</button></div>
-        <div className={styles.filters}><label>ابحث عن وظيفة أو مهارة<input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="مثال: محاسب، نجار، تعليم…" type="search" /></label><label>المركز أو القرية<select value={village} onChange={(event) => setVillage(event.target.value)}><option value="">كل المناطق في النطاق</option>{scope !== 'sohag' && <optgroup label="العسيرات وقراها">{osairatJobAreas.map((place) => <option key={place} value={place}>{place}</option>)}</optgroup>}{scope !== 'osairat' && <optgroup label="مراكز سوهاج ومناطقها">{widerJobAreas.map((place) => <option key={place} value={place}>{place}</option>)}</optgroup>}</select></label></div>
-        {!available ? <div className={styles.empty} role="status"><span aria-hidden="true">⌕</span><h3>الإعلانات مش متاحة دلوقتي</h3><p>جرب تفتح الصفحة كمان شوية، وإعلانك تقدر تبعته لما الخدمة ترجع.</p></div> : filtered.length ? <div className={styles.grid}>{filtered.map((job) => <JobCard key={job.id} job={job} />)}</div> : <div className={styles.empty}><span aria-hidden="true">✦</span><h3>{jobs.length ? 'مفيش نتيجة مطابقة لبحثك' : 'لسه مفيش إعلانات منشورة'}</h3><p>{jobs.length ? 'جرّب مجال تاني أو اختار كل سوهاج.' : 'خلي البداية من عندك؛ اعرض فرصة أو اكتب خبرتك عشان أهل البلد يشوفوها بعد المراجعة.'}</p><a href="#participate">انشر إعلانك ←</a></div>}
+        <div className={styles.scope} role="group" aria-label="نطاق الوظائف">
+          <button type="button" aria-pressed={scope === 'all'} onClick={() => chooseScope('all')}>كل سوهاج</button>
+          <button type="button" aria-pressed={scope === 'osairat'} onClick={() => chooseScope('osairat')}>العسيرات وقراها</button>
+          <button type="button" aria-pressed={scope === 'sohag'} onClick={() => chooseScope('sohag')}>باقي المراكز</button>
+        </div>
+        <div className={styles.filters}>
+          <label>ابحث عن وظيفة أو مهارة
+            <input value={query} maxLength={100} onChange={event => setQuery(event.target.value)} placeholder="محاسب، نجار، تعليم…" type="search" />
+          </label>
+          <label>المركز أو القرية
+            <select value={village} onChange={event => chooseVillage(event.target.value)}>
+              <option value="">كل المناطق في النطاق</option>
+              {scope !== 'sohag' && <optgroup label="العسيرات وقراها">{osairatJobAreas.map(place => <option key={place} value={place}>{place}</option>)}</optgroup>}
+              {scope !== 'osairat' && <optgroup label="مراكز سوهاج ومناطقها">{widerJobAreas.map(place => <option key={place} value={place}>{place}</option>)}</optgroup>}
+            </select>
+          </label>
+          <label>نظام الشغل
+            <select value={workType} onChange={event => setWorkType(event.target.value)}>
+              <option value="">كل الأنظمة</option>
+              {Object.entries(workLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>
+        </div>
+        {available && (
+          <div className={styles.results}>
+            <strong role="status">{filtered.length.toLocaleString('ar-EG')} نتيجة</strong>
+            <button type="button" aria-pressed={onlySaved} onClick={() => setOnlySaved(value => !value)}>
+              المحفوظ على جهازك ({saved.size.toLocaleString('ar-EG')})
+            </button>
+            {hasFilters && <button type="button" onClick={resetFilters}>مسح التصفية</button>}
+          </div>
+        )}
+        {!available ? (
+          <div className={styles.empty} role="status">
+            <h3>الإعلانات مش متاحة دلوقتي</h3><p>جرب تفتح الصفحة كمان شوية.</p>
+          </div>
+        ) : filtered.length ? (
+          <div className={styles.grid}>
+            {filtered.map(job => <JobCard key={job.id} job={job} saved={saved.has(job.id)} onSave={() => toggle(job.id)} />)}
+          </div>
+        ) : (
+          <div className={styles.empty}>
+            <h3>{onlySaved && !saved.size ? 'مفيش إعلانات محفوظة متاحة حاليًا' : jobs.length ? 'مفيش نتيجة مطابقة لبحثك' : 'لسه مفيش إعلانات منشورة'}</h3>
+            <p>{onlySaved && !saved.size
+              ? 'اختار «احفظ الإعلان» على الفرصة اللي تهمّك. هنا هتلاقي الإعلانات المحفوظة اللي لسه متاحة.'
+              : hasFilters ? 'جرّب مجال تاني أو وسّع البحث لكل سوهاج.' : 'تقدر تعرض فرصة أو تكتب خبرتك عشان أهل البلد يشوفوها بعد المراجعة.'}</p>
+            {results.length > 0 && (
+              <button type="button" className={styles.save} onClick={() => setKind(kind === 'offer' ? 'seeker' : 'offer')}>
+                {kind === 'offer' ? 'شوف الباحثين عن شغل' : 'شوف فرص العمل'}
+              </button>
+            )}
+            <a href="#participate">انشر إعلانك ←</a>
+          </div>
+        )}
       </div>
     </section>
     <section className={styles.participate} id="participate"><div className={`shell ${styles.participateGrid}`}><div className={styles.participateCopy}><span>المعلومة توصل لصاحبها</span><h2>باب رزق <em>للبلد كلها.</em></h2><p>وظيفة بسيطة عندك ممكن تغيّر يوم واحد من أهل العسيرات أو حد من مراكز سوهاج. وخبرتك يمكن صاحب الشغل مستني يسمع عنها.</p><ul><li><b>01</b> اكتب التفاصيل ومكان الفرصة أو الخبرة.</li><li><b>02</b> هنراجع الإعلان قبل نشره.</li><li><b>03</b> يظهر للناس مع وسيلة التواصل اللي وافقت عليها.</li></ul></div><div className={styles.publishBox}><div className={styles.publishTabs} role="group" aria-label="نوع الإعلان"><button type="button" aria-pressed={publishKind === 'offer'} onClick={() => setPublishKind('offer')}>عندي وظيفة</button><button type="button" aria-pressed={publishKind === 'seeker'} onClick={() => setPublishKind('seeker')}>بدور على شغل</button></div><PublishForm key={publishKind} mode={publishKind} places={places} /></div></div></section>

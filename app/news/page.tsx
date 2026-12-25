@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { villages } from '@/lib/data/base';
 import { buildPageMetadata } from '@/lib/metadata';
 import { NEWS_DESCRIPTION, NEWS_KEYWORDS, NEWS_TITLE, NewsIndex } from './news-index';
 
@@ -14,6 +15,10 @@ export const metadata: Metadata = {
   keywords: NEWS_KEYWORDS,
 };
 
-export default function NewsPage() {
-  return <NewsIndex />;
+export default async function NewsPage({ searchParams }: {
+  searchParams: Promise<{ village?: string | string[] }>;
+}) {
+  const { village } = await searchParams;
+  const initialVillage = villages.find(item => item.name === village)?.name;
+  return <NewsIndex initialVillage={initialVillage} />;
 }

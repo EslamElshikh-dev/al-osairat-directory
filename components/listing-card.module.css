@@ -27,3 +27,22 @@
   .card:global(.listing-card) :global(.listing-card__media > img) { transform: none; transition: none; }
 }
 @media (prefers-reduced-motion: reduce) { .card:global(.listing-card) :global(.listing-card__media > img) { transition: none; } }
+
+.directPhone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  margin-top: 12px;
+  padding: 8px 12px;
+  background: #e2f2e7;
+  color: #0e5039;
+  border: 1px solid #bddbc8;
+  border-radius: 12px;
+  font-weight: 750;
+  font-size: .9rem;
+  flex-wrap: wrap;
+}
+.directPhone:hover { background: #d3edda; }
+.directPhone bdi { font-size: 1.05rem; font-variant-numeric: tabular-nums; letter-spacing: .035em; }

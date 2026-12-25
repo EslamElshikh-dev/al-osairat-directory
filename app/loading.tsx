@@ -9,8 +9,8 @@ export default function Loading() {
             <span className="status-card__mark" aria-hidden="true"><BrandMark /></span>
             <div>
               <span className="status-card__eyebrow">دليل العسيرات · جاري التجهيز</span>
-              <h1>بنرتّب لك الطريق للمعلومة.</h1>
-              <p>نجهّز البيانات والصفحة المطلوبة من غير ما نرمي قدامك شاشة فاضية.</p>
+              <strong>بنجهّز لك الصفحة</strong>
+              <p>لحظات وتظهر لك البيانات المتاحة.</p>
             </div>
           </div>
 

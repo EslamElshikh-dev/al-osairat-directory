@@ -17,7 +17,7 @@ function compactReviewDate(value?: string) {
   return new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Cairo' }).format(date);
 }
 
-export function ListingCard({ listing, compact = false }: { listing: DirectoryListing; compact?: boolean }) {
+export function ListingCard({ listing, compact = false, showContact = false }: { listing: DirectoryListing; compact?: boolean; showContact?: boolean }) {
   const category = categoryById[listing.category];
   const phone = phoneHref(listing.phone);
   const whatsapp = whatsappHref(listing);
@@ -56,6 +56,12 @@ export function ListingCard({ listing, compact = false }: { listing: DirectoryLi
         <p className="listing-card__location">{listing.location}</p>
       </div>
 
+      {showContact && phone && (
+        <a className={styles.directPhone} href={phone} aria-label={`اتصل بـ ${listing.title} على ${phone.slice(4)}`}>
+          <ContactIcon kind="call" compact /><span>اتصل</span><bdi dir="ltr">{phone.slice(4)}</bdi>
+        </a>
+      )}
+
       <div className="listing-card__trust-row" aria-label="حالة مراجعة بيانات النشاط">
         {listing.sourceStatus === 'google_verified' && (
           <span className="listing-card__trust-chip listing-card__trust-chip--maps">مرجع خرائط Google</span>
@@ -86,7 +92,7 @@ export function ListingCard({ listing, compact = false }: { listing: DirectoryLi
           <span className="sr-only">{listing.title}: </span>
           عرض التفاصيل
         </Link>
-        {phone && (
+        {phone && !showContact && (
           <a href={phone} className="button button--soft" aria-label={`اتصال بـ ${listing.title}`}>
             <ContactIcon kind="call" compact /><span>اتصال</span>
           </a>

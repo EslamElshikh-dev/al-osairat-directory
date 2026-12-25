@@ -264,6 +264,10 @@ export default async function VillagePage({
         {village.localities.length > 0 && <a href="#localities">النجوع والتوابع</a>}
         {!fallbackScope && recentListings.length > 0 && <a href="#village-recent-activity-title">آخر مراجعة</a>}
         <a href="#village-listings">كل الأنشطة</a>
+        {!fallbackScope && <>
+          <Link prefetch={false} href={`/news?village=${encodeURIComponent(village.name)}#latest-news`}>أخبار القرية</Link>
+          <Link prefetch={false} href={`/jobs?village=${encodeURIComponent(village.name)}#opportunities`}>شغل في القرية</Link>
+        </>}
         <a href="#village-living-journey-title">كمّل مشوارك</a>
       </nav>
 

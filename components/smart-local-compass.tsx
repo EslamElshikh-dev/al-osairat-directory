@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
+import { ActionIcon } from './action-icon';
 import { useRouter } from 'next/navigation';
-import { FormEvent, KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { useLocalStorageValue, setLocalStorageValue } from '@/lib/use-browser-state';
 
@@ -30,6 +31,9 @@ type RecentSearch = {
 };
 
 const recentSearchesKey = 'osairat-smart-searches-v1';
+const ways = [
+  ['all', 'الكل'], ['call', 'اتصال'], ['whatsapp', 'واتساب'], ['map', 'خريطة'],
+] as const;
 const popularNeeds = ['دكتور', 'صيدلية', 'مدرسة', 'كهربائي', 'سباك', 'مواصلات', 'مطعم', 'محامي'];
 
 function safeRecentSearches(value: string | null): RecentSearch[] {
@@ -62,7 +66,7 @@ export function SmartLocalCompass({
   villages,
   initialQuery = '',
   initialVillage = 'all',
-  contact = 'all',
+  contact: initialContact = 'all',
   variant = 'hero',
 }: {
   villages: VillageOption[];
@@ -77,6 +81,7 @@ export function SmartLocalCompass({
   const requestRef = useRef<AbortController | null>(null);
   const [query, setQuery] = useState(initialQuery);
   const [village, setVillage] = useState(initialVillage || 'all');
+  const [contact, setContact] = useState(initialContact);
   const [items, setItems] = useState<SearchItem[]>([]);
   const storedSearches = useLocalStorageValue(recentSearchesKey);
   const recentSearches = useMemo(() => safeRecentSearches(storedSearches), [storedSearches]);
@@ -91,7 +96,7 @@ export function SmartLocalCompass({
   const panelOpen = focused && canSuggest;
 
   useEffect(() => {
-    if (!canSuggest) {
+    if (!panelOpen) {
       requestRef.current?.abort();
       return;
     }
@@ -123,19 +128,16 @@ export function SmartLocalCompass({
     }, 180);
 
     return () => { window.clearTimeout(timer); requestRef.current?.abort(); };
-  }, [canSuggest, normalizedQuery, searchScope]);
+  }, [panelOpen, normalizedQuery, searchScope]);
 
   function changeQuery(next: string) {
     if (next.trim() === normalizedQuery) {
       setQuery(next);
       return;
     }
-    requestRef.current?.abort();
+    resetSuggestions();
     setQuery(next);
-    setItems([]);
-    setLoading(false);
-    setError('');
-    setActiveIndex(-1);
+    setFocused(true);
   }
 
   function rememberSearch(nextQuery: string, nextVillage: string) {
@@ -154,17 +156,14 @@ export function SmartLocalCompass({
   }
 
   function openItem(item: SearchItem) {
-    if (!item.href.startsWith('/')) return;
+    if (!item.href.startsWith('/') || item.href.startsWith('//')) return;
     rememberSearch(item.title, village);
     setFocused(false);
     router.push(item.href);
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    if (!normalizedQuery && village === 'all') {
-      event.preventDefault();
-      return;
-    }
+  function handleSubmit() {
+    setFocused(false);
     rememberSearch(normalizedQuery, village);
   }
 
@@ -187,10 +186,21 @@ export function SmartLocalCompass({
     }
   }
 
+  function resetSuggestions() {
+    requestRef.current?.abort();
+    setItems([]);
+    setActiveIndex(-1);
+    setLoading(false);
+    setError('');
+  }
+
   function chooseShortcut(nextQuery: string, nextVillage = village) {
-    changeQuery(nextQuery);
-    setVillage(nextVillage);
-    window.requestAnimationFrame(() => inputRef.current?.focus());
+    const params = new URLSearchParams({ q: nextQuery });
+    if (nextVillage !== 'all') params.set('village', nextVillage);
+    if (contact !== 'all') params.set('contact', contact);
+    rememberSearch(nextQuery, nextVillage);
+    setFocused(false);
+    router.push('/directory?' + params.toString() + '#reach-options');
   }
 
   return (
@@ -200,14 +210,14 @@ export function SmartLocalCompass({
           <svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="18" stroke="currentColor" strokeWidth="1.2" /><path d="M24 3v6m0 30v6M3 24h6m30 0h6" stroke="currentColor" strokeWidth="1.5" /><g className="smart-compass__needle"><path d="m31 13-4 14-14 8 8-14Z" fill="#b88b33" /><path d="m31 13-10 8 6 6Z" fill="#174837" /></g><circle cx="24" cy="24" r="2.4" fill="#fffdf5" stroke="#174837" /></svg>
         </div>
         <div>
-          <span>بوصلة العسيرات الذكية</span>
+          <span>دليل العسيرات</span>
           <strong>بتدور على إيه النهارده؟</strong>
         </div>
-        <small>بحث محلي</small>
+        <Link href="/contribute" className="smart-compass__contribute" prefetch={false}>أضف أو صحّح</Link>
       </div>
 
       <form className="smart-compass__form" action="/directory" method="get" role="search" onSubmit={handleSubmit}>
-        {contact !== 'all' && <input type="hidden" name="contact" value={contact} />}
+
         <div className="smart-compass__field smart-compass__query" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}>
           <label htmlFor={`${listId}-query`}>الخدمة أو المكان</label>
           <div className="smart-compass__input-row">
@@ -220,15 +230,16 @@ export function SmartLocalCompass({
               onChange={(event) => changeQuery(event.target.value.slice(0, 100))}
               onFocus={() => setFocused(true)}
               onKeyDown={handleInputKeyDown}
-              placeholder="دكتور، صيدلية، نجار…"
+              placeholder="رقم صيدلية في أولاد حمزة…"
+              maxLength={100}
               autoComplete="off"
               inputMode="search"
               enterKeyHint="search"
               role="combobox"
               aria-autocomplete="list"
               aria-expanded={panelOpen}
-              aria-controls={`${listId}-options`}
-              aria-activedescendant={activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined}
+              aria-controls={panelOpen ? `${listId}-options` : undefined}
+              aria-activedescendant={panelOpen && activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined}
             />
             {query && <button className="smart-compass__clear" type="button" aria-label="مسح البحث" onClick={() => { changeQuery(''); inputRef.current?.focus(); }}><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m6 6 8 8M6 14l8-8" /></svg></button>}
           </div>
@@ -236,7 +247,7 @@ export function SmartLocalCompass({
           {panelOpen && (
             <div className="smart-compass__suggestions">
               <div className="smart-compass__suggestions-status" aria-live="polite">
-                {loading ? 'بنفتش في الدليل…' : error || (items.length ? 'نتائج سريعة من الدليل' : 'مفيش نتيجة مباشرة؛ جرّب البحث الكامل')}
+                {loading ? 'بنفتش في الدليل…' : error || (items.length ? 'نتائج سريعة من الدليل' : 'جرّب البحث في كل النتائج')}
               </div>
               <div id={`${listId}-options`} role="listbox" aria-label="اقتراحات البحث">
                 {!loading && items.map((item, index) => (
@@ -268,20 +279,31 @@ export function SmartLocalCompass({
 
         <label className="smart-compass__field smart-compass__village" htmlFor={`${listId}-village`}>
           <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z" /><circle cx="12" cy="10" r="2.4" /></svg>نطاق البحث</span>
-          <select id={`${listId}-village`} name="village" value={village} onChange={(event) => setVillage(event.target.value)}>
+          <select id={`${listId}-village`} name="village" value={village} onChange={(event) => { resetSuggestions(); setVillage(event.target.value); }}>
             <option value="all">كل العسيرات</option>
             {villages.map((item) => <option key={item.slug} value={item.name}>{item.name}</option>)}
           </select>
         </label>
 
-        <button className="smart-compass__submit" type="submit" disabled={!normalizedQuery && village === 'all'}>
-          <span>دوّر الآن</span>
+        <button className="smart-compass__submit" type="submit" formAction="/directory#reach-options">
+          <span>{normalizedQuery || village !== 'all' || contact !== 'all' ? 'دوّر' : 'كل الدليل'}</span>
           <b aria-hidden="true">←</b>
         </button>
+        <fieldset className="smart-compass__ways">
+          <legend className="sr-only">وسيلة الوصول</legend>
+          {ways.map(([value, label]) => (
+            <label key={value}>
+              <input type="radio" name="contact" value={value} checked={contact === value}
+                onChange={() => { resetSuggestions(); setContact(value); }} />
+              {value !== 'all' && <ActionIcon name={value} />}
+              {label}
+            </label>
+          ))}
+        </fieldset>
       </form>
 
       <div className="smart-compass__shortcuts">
-        <span>تبدأ بإيه؟</span>
+
         <div>
           {popularNeeds.map((need) => (
             <button key={need} type="button" onClick={() => chooseShortcut(need)}>{need}</button>
@@ -289,10 +311,10 @@ export function SmartLocalCompass({
         </div>
       </div>
 
+      {recentSearches.length > 0 && (
         <details className="smart-compass__recent" aria-label="آخر عمليات البحث على هذا الجهاز">
           <summary><span>آخر بحث عندك</span><span aria-hidden="true">⌄</span></summary>
           <div>
-            {recentSearches.length === 0 && <p>بحثك الأخير هيظهر هنا، على جهازك بس.</p>}
             {recentSearches.map((item) => (
               <button
                 key={`${item.query}-${item.village}`}
@@ -303,8 +325,10 @@ export function SmartLocalCompass({
                 <small>{villageLabel(item.village)}</small>
               </button>
             ))}
+            <button type="button" onClick={() => setLocalStorageValue(recentSearchesKey, '[]')}>مسح السجل</button>
           </div>
         </details>
+      )}
     </section>
   );
 }

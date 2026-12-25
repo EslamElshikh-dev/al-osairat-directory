@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import Image from '@/components/site-image';
 import { useMemo, useState } from 'react';
+import { localMatcher } from '@/lib/local-filters';
+import styles from './community-search.module.css';
 import type { CommunityActivityItem } from '@/lib/community-activity';
 
 type Filter = 'all' | 'helpful' | 'review' | 'reply';
@@ -39,12 +41,18 @@ export function CommunityActivityFeed({
 }) {
   const [filter, setFilter] = useState<Filter>('all');
 
+  const [query, setQuery] = useState('');
+  const matched = useMemo(() => {
+    const matches = localMatcher(query);
+    return items.filter(item => matches(item.contextLabel, item.body, item.author.displayName, item.author.location));
+  }, [items, query]);
+
   const visible = useMemo(() => {
     if (filter === 'review' || filter === 'reply') {
-      return items.filter((item) => item.kind === filter);
+      return matched.filter((item) => item.kind === filter);
     }
     if (filter === 'helpful') {
-      return items
+      return matched
         .filter((item) => item.weeklyHelpfulCount > 0)
         .sort((a, b) =>
           b.weeklyHelpfulCount - a.weeklyHelpfulCount
@@ -52,18 +60,27 @@ export function CommunityActivityFeed({
           || Date.parse(b.createdAt) - Date.parse(a.createdAt),
         );
     }
-    return items;
-  }, [filter, items]);
+    return matched;
+  }, [filter, matched]);
 
-  const reviewCount = items.filter((item) => item.kind === 'review').length;
-  const replyCount = items.length - reviewCount;
-  const weeklyHelpfulItems = items.filter((item) => item.weeklyHelpfulCount > 0).length;
+  const reviewCount = matched.filter((item) => item.kind === 'review').length;
+  const replyCount = matched.length - reviewCount;
+  const weeklyHelpfulItems = matched.filter((item) => item.weeklyHelpfulCount > 0).length;
 
   return (
     <div className={'community-activity-explorer' + (followingMode ? ' is-following-feed' : '')}>
+      <div className={styles.search} role="search" aria-label="البحث في المشاركات المعروضة">
+        <label>
+          <span>{followingMode ? 'ابحث في مشاركات من تتابعهم' : 'ابحث في أحدث المساهمات العامة'}</span>
+          <input type="search" maxLength={100} placeholder="اسم مكان، عضو أو كلمة في التقييم…" value={query}
+            onChange={event => setQuery(event.target.value)} />
+        </label>
+        <strong role="status">{visible.length.toLocaleString('ar-EG')} من {items.length.toLocaleString('ar-EG')}</strong>
+        {(query || filter !== 'all') && <button type="button" onClick={() => { setQuery(''); setFilter('all'); }}>مسح التصفية</button>}
+      </div>
       <div className="community-activity-tabs" role="tablist" aria-label="عرض مساهمات المجتمع">
         <button type="button" role="tab" aria-selected={filter === 'all'} className={filter === 'all' ? 'is-active' : ''} onClick={() => setFilter('all')}>
-          {followingMode ? 'الأحدث ممن أتابعهم' : 'الأحدث'} <b>{items.length.toLocaleString('ar-EG')}</b>
+          {followingMode ? 'الأحدث ممن أتابعهم' : 'الأحدث'} <b>{matched.length.toLocaleString('ar-EG')}</b>
         </button>
         <button type="button" role="tab" aria-selected={filter === 'helpful'} className={filter === 'helpful' ? 'is-active' : ''} onClick={() => setFilter('helpful')}>
           الأكثر فائدة هذا الأسبوع <b>{weeklyHelpfulItems.toLocaleString('ar-EG')}</b>
@@ -124,7 +141,7 @@ export function CommunityActivityFeed({
                     <span>♡ <b>{item.reactions.likeCount.toLocaleString('ar-EG')}</b></span>
                     <span>✓ مفيد <b>{item.reactions.helpfulCount.toLocaleString('ar-EG')}</b></span>
                   </div>
-                  <Link href={item.href}>{item.kind === 'review' ? 'عرض التقييم' : 'عرض المناقشة'} ←</Link>
+                  <Link href={item.href}>{item.kind === 'review' ? 'اقرأ التقييم وشارك برأيك' : 'تابع المناقشة'} ←</Link>
                 </footer>
               </article>
             );
@@ -133,8 +150,8 @@ export function CommunityActivityFeed({
       ) : (
         <div className="community-members-empty community-activity-empty">
           <span aria-hidden="true">{filter === 'helpful' ? '✓' : '✦'}</span>
-          <strong>{filter === 'helpful' ? 'لا توجد مساهمات حصلت على «مفيد» هذا الأسبوع' : 'لا توجد مساهمات في هذا العرض'}</strong>
-          <p>{filter === 'helpful' ? 'ستظهر هنا المساهمات عندما تبدأ إشارات «مفيد» الجديدة خلال آخر 7 أيام.' : 'غيّر نوع المساهمات أو عد لاحقًا بعد مشاركة أعضاء المجتمع.'}</p>
+          <strong>{query.trim() ? 'ملقيناش مساهمة مطابقة لبحثك' : filter === 'helpful' ? 'لا توجد مساهمات حصلت على «مفيد» هذا الأسبوع' : 'لا توجد مساهمات في هذا العرض'}</strong>
+          <p>{query.trim() ? 'جرّب اسم أقصر أو امسح التصفية.' : filter === 'helpful' ? 'ستظهر هنا المساهمات عندما تبدأ إشارات «مفيد» الجديدة خلال آخر 7 أيام.' : 'غيّر نوع المساهمات أو عد لاحقًا بعد مشاركة أعضاء المجتمع.'}</p>
         </div>
       )}
     </div>
