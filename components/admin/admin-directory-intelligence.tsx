@@ -133,12 +133,15 @@ export function AdminDirectoryIntelligence() {
       <div className={styles.head}>
         <div>
           <span>ذكاء البحث وأداء الأنشطة</span>
-          <h2 id="directory-intelligence-title">ماذا يبحث عنه أهل العسيرات؟ وما الأنشطة التي تحقق تفاعلًا؟</h2>
-          <p>طبقة قياس مباشرة داخل الدليل تربط البحث بالنتائج وفتح الأنشطة، وتعرض أداء كل نشاط دون الاعتماد على الأبعاد المخصصة في GA4.</p>
+          <h2 id="directory-intelligence-title">أداء الأنشطة وسجل البحث التفصيلي</h2>
+          <p>راجع ضغطات التواصل على كل نشاط. لترتيب الخدمات حسب عدد الباحثين، ارجع إلى <a href="#admin-demand">الخدمات المطلوبة</a>.</p>
         </div>
         <button className={styles.refresh} type="button" onClick={() => void load()} disabled={loading}>{loading ? 'تحديث…' : 'تحديث البيانات'}</button>
       </div>
 
+      <details>
+        <summary>سجل البحث الخام وخطة جمع البيانات القديمة</summary>
+        <p>يشمل السجل كل فتحات النتائج والفلاتر وتكرار البحث، حتى لو من نفس المتصفح. استخدمه للمراجعة التفصيلية.</p>
       <div className={styles.metrics}>
         <Metric label="عمليات البحث — 7 أيام" value={n(data.search.total7d)} hint={`${n(data.search.total30d)} خلال 30 يومًا`} />
         <Metric label="بحث بدون نتائج — 7 أيام" value={n(data.search.zero7d)} hint="فجوات محتوى أو بيانات محتملة" />
@@ -226,6 +229,8 @@ export function AdminDirectoryIntelligence() {
           </section>
         </div>
       </section>
+
+      </details>
 
       <section className={styles.card} style={{ marginTop: 18 }}>
         <div className={styles.sectionTitle}><span>الأداء حسب النشاط</span><h3>أداء الأنشطة — آخر 30 يومًا</h3></div>

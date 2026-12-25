@@ -113,7 +113,7 @@ def main():
             sql(source)
         except subprocess.CalledProcessError as error:
             raise RuntimeError(f"Migration {file.name}: {error.stderr}") from error
-    check("all 79 migrations replay on PostgreSQL 17.6", len(files) == 79)
+    check("all 81 migrations replay on PostgreSQL 17.6", len(files) == 81)
     check("34 application tables have RLS", sql("select count(*)=34 and bool_and(rowsecurity) from pg_tables where schemaname='public';") == "t")
     check("empty install has no invented owner", sql("select count(*) from directory_internal.settings;") == "0")
     subprocess.run([*COMPOSE, "up", "-d", "rest"], check=True)
@@ -140,6 +140,11 @@ def main():
     check("ordinary account is not owner", request("rest", "rpc/is_directory_owner", "POST", {}, at) is False)
     sql(f"insert into public.admin_members(user_id) values({quote(oid)}); insert into directory_internal.settings(owner_id) values({quote(oid)});")
     check("trusted operator provisions verified Auth UUID", request("rest", "rpc/is_directory_owner", "POST", {}, ot) is True)
+    audience_args = {"p_days": 30, "p_village": "all", "p_engaged": True, "p_places": {}}
+    denied("anonymous cannot read audience", "rpc/get_usayrat_audience", None, "POST", audience_args)
+    denied("member cannot read audience", "rpc/get_usayrat_audience", at, "POST", audience_args)
+    measured = request("rest", "rpc/get_usayrat_audience", "POST", audience_args, ot)
+    check("admin receives empty, private aggregate", measured["audience"]["engaged"] == 0 and len(measured["dailySeries"]) == 30)
     denied("member cannot enroll as admin", "admin_members", at, "POST", {"user_id": aid})
     private = request("rest", "settings?select=owner_id", token=at, expected=(406,), headers={"Accept-Profile": "directory_internal"})
     check("owner schema is not exposed", private["code"] == "PGRST106")

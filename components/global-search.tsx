@@ -1,5 +1,6 @@
 'use client';
 
+import { markSearchIntent, recordSuggestion, type SuggestionScope } from '@/lib/operational-analytics';
 import { useRouter } from 'next/navigation';
 import { FormEvent, KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -12,6 +13,7 @@ type SearchItem = {
 };
 
 type SearchResponse = {
+  listingScope?: SuggestionScope;
   query?: string;
   items?: SearchItem[];
   total?: number;
@@ -40,6 +42,7 @@ export function GlobalSearch() {
   const router = useRouter();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const selection = useRef<SuggestionScope | undefined>(undefined);
   const requestRef = useRef<AbortController | null>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -98,6 +101,7 @@ export function GlobalSearch() {
         const data = await response.json().catch(() => ({})) as SearchResponse;
         if (controller.signal.aborted) return;
         if (!response.ok) throw new Error(data.error || 'تعذر تنفيذ البحث الآن.');
+        selection.current = data.listingScope;
         setItems(Array.isArray(data.items) ? data.items : []);
         setActiveIndex(-1);
       } catch (searchError) {
@@ -135,10 +139,13 @@ export function GlobalSearch() {
     event.preventDefault();
     if (!trimmedQuery) return;
     if (activeIndex >= 0 && items[activeIndex]) {
+      if (items[activeIndex].kind === 'listing') recordSuggestion(selection.current, event.nativeEvent.isTrusted);
       closeAndNavigate(items[activeIndex].href);
       return;
     }
-    closeAndNavigate(`/directory?q=${encodeURIComponent(trimmedQuery)}`);
+    const href = `/directory?q=${encodeURIComponent(trimmedQuery)}`;
+    markSearchIntent(href, event.nativeEvent.isTrusted);
+    closeAndNavigate(href);
   }
 
   function handleInputKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -213,7 +220,10 @@ export function GlobalSearch() {
                   aria-selected={activeIndex === index}
                   className={`global-search__result${activeIndex === index ? ' is-active' : ''}`}
                   onMouseEnter={() => setActiveIndex(index)}
-                  onClick={() => closeAndNavigate(item.href)}
+                  onClick={(event) => {
+                    if (item.kind === 'listing') recordSuggestion(selection.current, event.nativeEvent.isTrusted);
+                    closeAndNavigate(item.href);
+                  }}
                 >
                   <span className={`global-search__result-icon kind-${item.kind}`} aria-hidden="true">{resultGlyph(item.kind)}</span>
                   <span className="global-search__result-copy">

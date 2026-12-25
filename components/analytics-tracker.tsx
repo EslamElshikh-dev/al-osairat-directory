@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { useReportWebVitals } from 'next/web-vitals';
-import { analyticsStorage, isMeasuredPath, newAnalyticsId } from '@/lib/operational-analytics';
+import { analyticsStorage, automatedAgent, isMeasuredPath, markSearchIntent, measurableHost, newAnalyticsId, observeActiveReading, safeAnalyticsTerm } from '@/lib/operational-analytics';
 import {
   initializeAnalyticsQueue,
   isGoogleAnalyticsLoaded,
@@ -19,6 +19,10 @@ type OperationalEvent = {
   village?: string;
   category?: string;
   resultCount?: number;
+  searchKind?: 'intent' | 'navigation' | 'suggestion';
+  contact?: string;
+  vehicle?: string;
+  destination?: string;
 };
 
 type Attribution = {
@@ -101,6 +105,10 @@ function operationalVisitorId() {
   return created;
 }
 
+function referringPage() {
+  try { return document.referrer ? new URL(document.referrer) : null; } catch { return null; }
+}
+
 function getAttribution(): Attribution {
   if (typeof window === 'undefined') {
     return { referrer: '', utmSource: '', utmMedium: '', utmCampaign: '', utmTerm: '', utmContent: '' };
@@ -119,12 +127,12 @@ function getAttribution(): Attribution {
 
   const params = new URLSearchParams(window.location.search);
   const created: Attribution = {
-    referrer: document.referrer || '',
-    utmSource: String(params.get('utm_source') || '').slice(0, 120),
-    utmMedium: String(params.get('utm_medium') || '').slice(0, 120),
-    utmCampaign: String(params.get('utm_campaign') || '').slice(0, 180),
-    utmTerm: String(params.get('utm_term') || '').slice(0, 180),
-    utmContent: String(params.get('utm_content') || '').slice(0, 180),
+    referrer: referringPage()?.origin ?? '',
+    utmSource: safeAnalyticsTerm(params.get('utm_source')),
+    utmMedium: safeAnalyticsTerm(params.get('utm_medium')),
+    utmCampaign: safeAnalyticsTerm(params.get('utm_campaign')),
+    utmTerm: safeAnalyticsTerm(params.get('utm_term')),
+    utmContent: safeAnalyticsTerm(params.get('utm_content')),
   };
   analyticsStorage('sessionStorage', key, JSON.stringify(created));
   return created;
@@ -133,12 +141,18 @@ function getAttribution(): Attribution {
 function sendOperationalEvent(event: OperationalEvent) {
   if (typeof window === 'undefined') return;
   if (!isMeasuredPath(window.location.pathname)) return;
-  if (!['usayrat.online', 'www.usayrat.online'].includes(window.location.hostname)) return;
-  if (navigator.webdriver || /bot|crawl|spider|headlesschrome|playwright|puppeteer|lighthouse/i.test(navigator.userAgent)) return;
+  if (document.visibilityState !== 'visible' || !measurableHost(window.location.hostname)) return;
+  if (navigator.webdriver || automatedAgent.test(navigator.userAgent)) return;
+  if (Number(analyticsStorage('sessionStorage','osayrat:admin-until')) > Date.now()) return;
   const sessionId = operationalSessionId();
   const visitorId = operationalVisitorId();
   if (!sessionId || !visitorId) return;
   const attribution = getAttribution();
+  if (event.eventType === 'engaged_visit') {
+    const key = 'osayrat:active-session';
+    if (analyticsStorage('sessionStorage', key) === sessionId) return;
+    analyticsStorage('sessionStorage', key, sessionId);
+  }
 
   void window.fetch('/api/analytics/events', {
     method: 'POST',
@@ -159,7 +173,7 @@ function sendOperationalEvent(event: OperationalEvent) {
 
 function listingSlugFromPath(pathname: string) {
   if (!pathname.startsWith('/listing/')) return '';
-  return decodeURIComponent(pathname.split('/')[2] || '').slice(0, 180);
+  try { return decodeURIComponent(pathname.split('/')[2] || '').slice(0, 180); } catch { return ''; }
 }
 
 function trackMutation(path: string, body: Record<string, unknown>) {
@@ -225,6 +239,11 @@ export function AnalyticsTracker() {
   }, []);
 
   useEffect(() => {
+    const referrer = referringPage();
+    if (/^\/admin(?:\/|$)/.test(pathname) || (referrer?.origin === window.location.origin
+      && /^\/admin(?:\/|$)/.test(referrer.pathname))) {
+      analyticsStorage('sessionStorage', 'osayrat:admin-until', String(Date.now() + 30 * 60_000));
+    }
     const currentUrl = window.location.href;
     const previousUrl = previousPageUrl.current;
     const listingSlug = listingSlugFromPath(pathname);
@@ -253,7 +272,10 @@ export function AnalyticsTracker() {
     };
     measure();
     document.addEventListener('visibilitychange', measure);
-    return () => document.removeEventListener('visibilitychange', measure);
+    const stopReading = isMeasuredPath(pathname)
+      ? observeActiveReading(() => sendOperationalEvent({ eventType: 'engaged_visit' }))
+      : undefined;
+    return () => { document.removeEventListener('visibilitychange', measure); stopReading?.(); };
   }, [pathname]);
 
   useEffect(() => {
@@ -278,10 +300,24 @@ export function AnalyticsTracker() {
 
     window.fetch = trackedFetch;
 
+    function rememberForm(event: SubmitEvent) {
+      const form = event.target;
+      if (!event.isTrusted || !(form instanceof HTMLFormElement) || form.method !== 'get') return;
+      const q = new FormData(form).get('q');
+      if (typeof q !== 'string') return;
+      const url = new URL(form.action);
+      url.searchParams.set('q', q);
+      markSearchIntent(url.href, true);
+    }
+
     function handleClick(event: MouseEvent) {
+      if (!event.isTrusted) return;
       const target = event.target as Element | null;
       const link = target?.closest('a[href]') as HTMLAnchorElement | null;
       if (!link) return;
+      if (!event.ctrlKey && !event.metaKey && !event.shiftKey && link.closest('.smart-compass, .explorer')) {
+        markSearchIntent(link.href, event.isTrusted);
+      }
 
       const newsDetail = stringParam(link.dataset.newsDetail);
       if (newsDetail) {
@@ -308,13 +344,15 @@ export function AnalyticsTracker() {
       const eventName = classifyLink(link.getAttribute('href') || '');
       if (!eventName) return;
 
-      const listingSlug = listingSlugFromPath(pathname);
+      const listingId = link.closest<HTMLElement>('[data-analytics-listing-id]')?.dataset.analyticsListingId;
+      const listingSlug = listingId ? '' : listingSlugFromPath(pathname);
       trackEvent(eventName, {
-        content_type: listingSlug ? 'directory_listing' : 'site',
+        content_type: listingId || listingSlug ? 'directory_listing' : 'site',
         transport_type: 'beacon',
       }, { immediate: true });
       sendOperationalEvent({
         eventType: eventName,
+        ...(listingId ? { listingId } : {}),
         ...(listingSlug ? { listingSlug } : {}),
       });
     }
@@ -325,24 +363,33 @@ export function AnalyticsTracker() {
         village?: string;
         category?: string;
         resultCount?: number;
+        searchKind?: OperationalEvent['searchKind'];
+        contact?: string;
+        vehicle?: string;
+        destination?: string;
       }>).detail;
       if (!detail) return;
 
-      const query = String(detail.query || '').trim().slice(0, 120);
+      const query = safeAnalyticsTerm(detail.query);
+      if (detail.query && !query) return;
       const village = String(detail.village || 'all').trim().slice(0, 100) || 'all';
       const category = String(detail.category || 'all').trim().slice(0, 100) || 'all';
-      const resultCount = Number(detail.resultCount);
+      const resultCount = detail.resultCount;
+      if (typeof resultCount !== 'number' || !Number.isInteger(resultCount) || resultCount < 0) return;
 
-      if (!query && village === 'all') return;
+      if (!query && village === 'all' && ![detail.vehicle,detail.contact,detail.destination].some(value => value && value !== 'all')) return;
 
       sendOperationalEvent({
         eventType: 'directory_search',
         searchTerm: query,
         village,
         category,
-        resultCount: Number.isFinite(resultCount) ? Math.max(0, Math.trunc(resultCount)) : 0,
+        resultCount,
+        searchKind: detail.searchKind || 'navigation',
+        contact: detail.contact, vehicle: detail.vehicle, destination: detail.destination,
       });
 
+      if (!query || detail.searchKind === 'navigation') return;
       trackEvent('directory_search', {
         has_query: Boolean(query),
         query_length: Math.min(query.length, 200),
@@ -353,10 +400,12 @@ export function AnalyticsTracker() {
       }, { immediate: true });
     }
 
+    document.addEventListener('submit', rememberForm, true);
     document.addEventListener('click', handleClick, true);
     window.addEventListener('osayrat:directory-search-result', handleDirectorySearchResult);
     return () => {
       if (window.fetch === trackedFetch) window.fetch = originalFetch;
+      document.removeEventListener('submit', rememberForm, true);
       document.removeEventListener('click', handleClick, true);
       window.removeEventListener('osayrat:directory-search-result', handleDirectorySearchResult);
     };

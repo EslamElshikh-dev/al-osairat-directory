@@ -13,10 +13,10 @@ import {
 import { applyListingOverrides } from '@/lib/listing-overrides';
 import { getPublishedListings } from '@/lib/published-listings';
 
-export const getPublicDirectoryListings = cache(async function getPublicDirectoryListings() {
+export const getPublicDirectoryListings = cache(async function getPublicDirectoryListings(requireComplete = false) {
   const [publishedListings, baseListings] = await Promise.all([
-    getPublishedListings(),
-    applyListingOverrides(listings),
+    getPublishedListings({ requireComplete }),
+    applyListingOverrides(listings, requireComplete),
   ]);
 
   const releaseListings = mergeDirectoryListings(baseListings, publishedListings);

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { categories, listings, villageBySlug } from '@/lib/data';
+import { categories, listings, villageBySlug, villages } from '@/lib/data';
 import { getPublishedListingById, getPublishedListingBySlug } from '@/lib/published-listings';
 import {
   SUPABASE_PUBLISHABLE_KEY,
@@ -7,13 +7,16 @@ import {
   sameOrigin,
 } from '@/lib/auth/supabase-rest';
 import { normalizeRouteSlug } from '@/lib/site';
-import { isMeasuredPath } from '@/lib/operational-analytics';
+import { normalizeDirectoryContact } from '@/lib/directory-query';
+import { normalizeTransportDestinationFilter, normalizeTransportVehicleFilter } from '@/lib/transport-filters';
+import { automatedAgent, isMeasuredPath, measurableHost, safeAnalyticsTerm } from '@/lib/operational-analytics';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const allowedEvents = new Set([
   'page_view',
+  'engaged_visit',
   'directory_search',
   'view_listing',
   'phone_click',
@@ -25,13 +28,15 @@ const allowedEvents = new Set([
 
 const listingOptionalEvents = new Set([
   'page_view',
+  'engaged_visit',
   'directory_search',
   'phone_click',
   'whatsapp_click',
   'maps_click',
 ]);
 
-const categoryIds = new Set(categories.map((item) => item.id));
+const villageNames = new Set(villages.map(item => item.name));
+const categoryIds = new Set<string>(categories.map((item) => item.id));
 
 type ResolvedListing = {
   listingId: string;
@@ -49,25 +54,13 @@ function clean(value: unknown, maxLength: number) {
   return value.normalize('NFKC').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, maxLength);
 }
 
-function safeSearchTerm(value: unknown) {
-  const term = clean(value, 120);
-  if (!term) return '';
-  const email = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
-  const egyptianPhone = /(^|\D)01\d{9}(\D|$)/;
-  const longNumber = /\d{7,}/;
-  if (email.test(term) || egyptianPhone.test(term) || longNumber.test(term)) return '';
-  return term;
-}
-
 function safeUrl(value: unknown, maxLength = 500) {
   const raw = clean(value, maxLength);
   if (!raw) return '';
   try {
     const parsed = new URL(raw);
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
-    parsed.username = '';
-    parsed.password = '';
-    return parsed.toString().slice(0, maxLength);
+    return parsed.origin;
   } catch {
     return '';
   }
@@ -168,20 +161,40 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'حدث غير صالح.' }, { status: 400 });
   }
 
-  // Exclude known automated checks from visit and search analytics.
-  if (/bot|crawl|spider|headlesschrome|playwright|puppeteer|lighthouse/i.test(request.headers.get('user-agent') || '')) {
+  const url = new URL(request.url);
+  const agent = request.headers.get('user-agent') || '';
+  const purpose = request.headers.get('sec-purpose') || request.headers.get('purpose') || '';
+  if (!measurableHost(url.hostname) || process.env.VERCEL_ENV === 'preview' || url.protocol !== 'https:'
+    || !agent || automatedAgent.test(agent) || /prefetch|prerender|preview/i.test(purpose)) {
     return NextResponse.json({ accepted: false }, { status: 202 });
   }
 
-  const searchTerm = eventType === 'directory_search' ? safeSearchTerm(body?.searchTerm) : '';
-  const searchVillage = eventType === 'directory_search' ? clean(body?.village, 100) || 'all' : '';
-  const searchCategory = eventType === 'directory_search' ? clean(body?.category, 100) || 'all' : '';
-
-  if (eventType === 'directory_search' && !searchTerm && searchVillage === 'all') {
+  const rawPath = clean(body?.sourcePath, 1600);
+  if (!isMeasuredPath(rawPath)) return NextResponse.json({ accepted: false }, { status: 202 });
+  const sourcePath = rawPath.length > 240 ? decodeSegment(rawPath) : rawPath;
+  if (sourcePath.length > 240 || !isMeasuredPath(sourcePath)) {
     return NextResponse.json({ accepted: false }, { status: 202 });
   }
 
-  const listing = await resolveListing(
+  const search = eventType === 'directory_search';
+  const searchTerm = search ? safeAnalyticsTerm(body?.searchTerm) : '';
+  const village = clean(body?.village, 100);
+  const category = clean(body?.category, 100);
+  const searchVillage = villageNames.has(village) ? village : 'all';
+  const searchCategory = categoryIds.has(category) ? category : 'all';
+  const kind = body?.searchKind === 'intent' || body?.searchKind === 'suggestion' ? body.searchKind : 'navigation';
+  const contact = normalizeDirectoryContact(body?.contact);
+  const vehicle = searchCategory === 'transport' ? normalizeTransportVehicleFilter(body?.vehicle) : 'all';
+  const destination = searchCategory === 'transport' ? normalizeTransportDestinationFilter(body?.destination) : 'all';
+  const resultCount = body?.resultCount;
+  if (search && (
+    (clean(body?.searchTerm, 120) && !searchTerm)
+    || (!searchTerm && [searchVillage, contact, vehicle, destination].every(value => value === 'all'))
+    || !Number.isInteger(resultCount) || resultCount < 0 || resultCount > 100000
+    || (kind === 'suggestion' && resultCount === 0)
+  )) return NextResponse.json({ accepted: false }, { status: 202 });
+
+  const listing = search || eventType === 'engaged_visit' ? emptyListing() : await resolveListing(
     eventType,
     clean(body?.listingId, 180),
     clean(body?.listingSlug, 180),
@@ -191,24 +204,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ accepted: false }, { status: 202 });
   }
 
-  const sourcePath = clean(body?.sourcePath, 240);
-  if (!isMeasuredPath(sourcePath)) return NextResponse.json({ accepted: false }, { status: 202 });
   const eventId = clean(body?.eventId, 36);
-  if (eventId && !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(eventId)) {
+  if ((eventId || eventType === 'engaged_visit') && !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(eventId)) {
     return NextResponse.json({ error: 'حدث غير صالح.' }, { status: 400 });
   }
   const pathContext = inferPathContext(sourcePath);
-  const requestVillage = clean(body?.village, 100);
-  const requestCategory = clean(body?.category, 100);
+  const eventVillage = search ? (searchVillage === 'all' ? '' : searchVillage) : listing.village || pathContext.village;
+  const eventCategory = search ? (searchCategory === 'all' ? '' : searchCategory) : listing.category || pathContext.category;
 
-  const eventVillage = eventType === 'directory_search'
-    ? (searchVillage !== 'all' ? searchVillage : pathContext.village)
-    : (listing.village || requestVillage || pathContext.village);
-  const eventCategory = eventType === 'directory_search'
-    ? (searchCategory !== 'all' ? searchCategory : pathContext.category)
-    : (listing.category || requestCategory || pathContext.category);
-
-  const resultCountValue = Number(body?.resultCount);
   const payload = {
     ...(eventId ? { event_id: eventId } : {}),
     event_type: eventType,
@@ -219,17 +222,18 @@ export async function POST(request: Request) {
     search_term: eventType === 'directory_search' ? searchTerm || null : null,
     village: eventVillage || null,
     category: eventCategory || null,
-    result_count: eventType === 'directory_search' && Number.isFinite(resultCountValue)
-      ? Math.max(0, Math.min(100000, Math.trunc(resultCountValue)))
-      : null,
-    source_path: sourcePath || null,
-    page_url: safeUrl(body?.pageUrl) || null,
+    result_count: search ? resultCount : null,
+    ...(search ? {
+      search_kind: kind, search_contact: contact, search_vehicle: vehicle, search_destination: destination,
+    } : {}),
+    source_path: sourcePath,
+    page_url: url.origin + sourcePath,
     referrer: safeUrl(body?.referrer) || null,
-    utm_source: clean(body?.utmSource, 120) || null,
-    utm_medium: clean(body?.utmMedium, 120) || null,
-    utm_campaign: clean(body?.utmCampaign, 180) || null,
-    utm_term: clean(body?.utmTerm, 180) || null,
-    utm_content: clean(body?.utmContent, 180) || null,
+    utm_source: safeAnalyticsTerm(body?.utmSource) || null,
+    utm_medium: safeAnalyticsTerm(body?.utmMedium) || null,
+    utm_campaign: safeAnalyticsTerm(body?.utmCampaign) || null,
+    utm_term: safeAnalyticsTerm(body?.utmTerm) || null,
+    utm_content: safeAnalyticsTerm(body?.utmContent) || null,
   };
 
   const response = await fetch(`${SUPABASE_URL}/rest/v1/directory_analytics_events`, {

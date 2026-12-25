@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { analyticsStorage, safeAnalyticsTerm, takeSearchIntent } from '@/lib/operational-analytics';
 
 type DirectorySearchTelemetryProps = {
   query: string;
@@ -8,57 +9,49 @@ type DirectorySearchTelemetryProps = {
   category: string;
   resultCount: number;
   pathname: string;
+  page: number;
+  contact: string;
+  vehicle: string;
+  destination: string;
 };
 
 const DEDUPE_WINDOW_MS = 3_000;
 const STORAGE_KEY = 'osayrat:last-directory-search-result';
 
 export function DirectorySearchTelemetry({
-  query,
-  village,
-  category,
-  resultCount,
-  pathname,
+  query, village, category, resultCount, pathname, page, contact, vehicle, destination,
 }: DirectorySearchTelemetryProps) {
   useEffect(() => {
-    const cleanQuery = query.trim().slice(0, 120);
-    const cleanVillage = village.trim().slice(0, 100) || 'all';
-    const cleanCategory = category.trim().slice(0, 100) || 'all';
-    if (!cleanQuery && cleanVillage === 'all') return;
+    const cleanQuery = safeAnalyticsTerm(query);
+    if (page > 1 || (query.trim() && !cleanQuery) || !Number.isInteger(resultCount) || resultCount < 0) return;
+    if (!cleanQuery && village === 'all' && contact === 'all' && vehicle === 'all' && destination === 'all') return;
+    const signature = JSON.stringify([pathname,cleanQuery,village,category,contact,vehicle,destination,resultCount]);
+    let timer: number | undefined;
+    let sent = false;
 
-    const signature = [pathname, cleanQuery, cleanVillage, cleanCategory, resultCount].join('|');
-    const now = Date.now();
-
-    try {
-      const previous = JSON.parse(window.sessionStorage.getItem(STORAGE_KEY) || '{}') as {
-        signature?: string;
-        at?: number;
-      };
-      if (
-        previous.signature === signature
-        && Number.isFinite(Number(previous.at))
-        && now - Number(previous.at) < DEDUPE_WINDOW_MS
-      ) {
-        return;
-      }
-      window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ signature, at: now }));
-    } catch {
-      // Telemetry must never interrupt directory browsing.
+    function schedule() {
+      if (sent || document.visibilityState !== 'visible') return;
+      window.clearTimeout(timer);
+      // Persist the signature only after dispatch, never on a cancelled render.
+      timer = window.setTimeout(() => {
+        if (document.visibilityState !== 'visible' || window.location.pathname !== pathname) return;
+        const searchKind = takeSearchIntent() ? 'intent' : 'navigation';
+        try {
+          const previous = JSON.parse(analyticsStorage('sessionStorage', STORAGE_KEY) || '{}');
+          if (previous.signature === signature && previous.searchKind === searchKind
+            && Date.now() - previous.at < DEDUPE_WINDOW_MS) return;
+        } catch { /* Expired storage. */ }
+        window.dispatchEvent(new CustomEvent('osayrat:directory-search-result', {
+          detail: { query: cleanQuery, village, category, resultCount, contact, vehicle, destination, searchKind },
+        }));
+        sent = true;
+        analyticsStorage('sessionStorage', STORAGE_KEY, JSON.stringify({signature, searchKind, at:Date.now()}));
+      }, 0);
     }
-
-    const timer = window.setTimeout(() => {
-      window.dispatchEvent(new CustomEvent('osayrat:directory-search-result', {
-        detail: {
-          query: cleanQuery,
-          village: cleanVillage,
-          category: cleanCategory,
-          resultCount: Math.max(0, Math.trunc(resultCount || 0)),
-        },
-      }));
-    }, 0);
-
-    return () => window.clearTimeout(timer);
-  }, [category, pathname, query, resultCount, village]);
+    schedule();
+    document.addEventListener('visibilitychange', schedule);
+    return () => { window.clearTimeout(timer); document.removeEventListener('visibilitychange', schedule); };
+  }, [category, pathname, query, resultCount, village, page, contact, vehicle, destination]);
 
   return null;
 }
