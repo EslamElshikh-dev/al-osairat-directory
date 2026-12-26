@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import styles from './updates-ticker.module.css';
 import { loadPublicUpdates, type PublicUpdate } from '@/lib/public-updates-client';
@@ -13,6 +14,11 @@ const labels: Record<Update['type'], string> = {
   article: 'مقال',
   activity: 'نشاط',
 };
+
+// On the home page the same feed sits alongside the discovery sections.
+export function InteriorUpdates() {
+  return usePathname() === '/' ? null : <UpdatesTicker />;
+}
 
 export function UpdatesTicker() {
   const [items, setItems] = useState<Update[]>([]);

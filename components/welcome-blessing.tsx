@@ -9,7 +9,9 @@ export function WelcomeBlessing() {
   const [visible, setVisible] = useState(false);
   const skip = /^\/(?:directory|listing)(?:\/|$)/.test(usePathname());
   useEffect(() => {
-    if (skip) return;
+    // Small screens already have the greeting in the notification panel.
+    // A floating toast would cover the first row of services.
+    if (skip || window.matchMedia('(max-width: 760px)').matches) return;
     try {
       if (window.localStorage.getItem(KEY)) return;
     } catch { /* Private browsing may disallow storage. */ }

@@ -7,7 +7,7 @@ import { MetaPixel, MetaPixelNoScript } from '@/components/meta-pixel';
 import { DeferredSand } from '@/components/deferred-sand';
 import { PwaSetup } from '@/components/pwa-setup';
 import { WelcomeBlessing } from '@/components/welcome-blessing';
-import { UpdatesTicker } from '@/components/updates-ticker';
+import { InteriorUpdates } from '@/components/updates-ticker';
 import { Footer, MobileNav, SiteHeader } from '@/components/site-shell';
 import { siteConfig } from '@/lib/site';
 import './globals.css';
@@ -58,6 +58,7 @@ import './rider-brand.css';
 import './usayrat-enhancements.css';
 import './mobile-stability.css';
 import './design-refinement.css';
+import './phone.css';
 
 const rootTitle = 'دليل العسيرات | الموسوعة المحلية الشاملة لمركز العسيرات';
 const socialImage = `${siteConfig.url}/images/social-share-v2.jpg?v=20261003-rider`;
@@ -178,7 +179,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body>
         <a className="skip-link" href="#main-content">تجاوز إلى المحتوى</a>
         <SiteHeader />
-        <UpdatesTicker />
+        <InteriorUpdates />
         {children}
         <Suspense fallback={null}><Footer /></Suspense>
         <DeferredSand />

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { ActionIcon } from './action-icon';
+import { NeedIcon, quickNeeds } from './need-icon';
 import { markSearchIntent, recordSuggestion, safeAnalyticsTerm, type SuggestionScope } from '@/lib/operational-analytics';
 import { useRouter } from 'next/navigation';
 import { KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -36,7 +37,6 @@ const recentSearchesKey = 'osairat-smart-searches-v1';
 const ways = [
   ['all', 'الكل'], ['call', 'اتصال'], ['whatsapp', 'واتساب'], ['map', 'خريطة'],
 ] as const;
-const popularNeeds = ['دكتور', 'صيدلية', 'مدرسة', 'كهربائي', 'سباك', 'مواصلات', 'مطعم', 'محامي'];
 
 function safeRecentSearches(value: string | null): RecentSearch[] {
   if (!value) return [];
@@ -80,12 +80,14 @@ export function SmartLocalCompass({
 }) {
   const router = useRouter();
   const listId = useId();
+  const queryId = variant === 'catalog' ? 'directory-search' : `${listId}-query`;
   const inputRef = useRef<HTMLInputElement | null>(null);
   const selection = useRef<SuggestionScope | undefined>(undefined);
   const requestRef = useRef<AbortController | null>(null);
   const [query, setQuery] = useState(initialQuery);
   const [village, setVillage] = useState(initialVillage || 'all');
   const [contact, setContact] = useState(initialContact);
+  const [showWays, setShowWays] = useState(false);
   const [items, setItems] = useState<SearchItem[]>([]);
   const storedSearches = useLocalStorageValue(recentSearchesKey);
   const recentSearches = useMemo(() => safeRecentSearches(storedSearches), [storedSearches]);
@@ -181,12 +183,13 @@ export function SmartLocalCompass({
       return;
     }
     if (!panelOpen || !items.length) return;
-    if (event.key === 'ArrowDown') {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
-      setActiveIndex((current) => current >= items.length - 1 ? 0 : current + 1);
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      setActiveIndex((current) => current <= 0 ? items.length - 1 : current - 1);
+      const next = event.key === 'ArrowDown'
+        ? (activeIndex + 1) % items.length
+        : activeIndex <= 0 ? items.length - 1 : activeIndex - 1;
+      setActiveIndex(next);
+      document.getElementById(`${listId}-${next}`)?.scrollIntoView({ block: 'nearest' });
     } else if (event.key === 'Enter' && activeIndex >= 0 && items[activeIndex]) {
       event.preventDefault();
       openItem(items[activeIndex], event.nativeEvent.isTrusted);
@@ -227,18 +230,18 @@ export function SmartLocalCompass({
       <form className="smart-compass__form" action="/directory" method="get" role="search" onSubmit={handleSubmit}>
 
         <div className="smart-compass__field smart-compass__query" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}>
-          <label htmlFor={`${listId}-query`}>الخدمة أو المكان</label>
+          <label htmlFor={queryId}>الخدمة أو المكان</label>
           <div className="smart-compass__input-row">
             <svg className="smart-compass__search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 4 4" strokeLinecap="round" /></svg>
             <input
               ref={inputRef}
-              id={`${listId}-query`}
+              id={queryId}
               name="q"
               value={query}
               onChange={(event) => changeQuery(event.target.value.slice(0, 100))}
               onFocus={() => setFocused(true)}
               onKeyDown={handleInputKeyDown}
-              placeholder="رقم صيدلية في أولاد حمزة…"
+              placeholder="بتدوّر على إيه؟"
               maxLength={100}
               autoComplete="off"
               inputMode="search"
@@ -286,18 +289,29 @@ export function SmartLocalCompass({
         </div>
 
         <label className="smart-compass__field smart-compass__village" htmlFor={`${listId}-village`}>
-          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z" /><circle cx="12" cy="10" r="2.4" /></svg>نطاق البحث</span>
+          <span><ActionIcon name="pin" /><span>نطاق البحث</span></span>
+          <span className="smart-compass__selection" aria-hidden="true">{villageLabel(village)}</span>
           <select id={`${listId}-village`} name="village" value={village} onChange={(event) => { resetSuggestions(); setVillage(event.target.value); }}>
             <option value="all">كل العسيرات</option>
             {villages.map((item) => <option key={item.slug} value={item.name}>{item.name}</option>)}
           </select>
+          <ActionIcon name="chevron" className="smart-compass__chevron" />
         </label>
 
         <button className="smart-compass__submit" type="submit" formAction="/directory#reach-options">
           <span>{normalizedQuery || village !== 'all' || contact !== 'all' ? 'دوّر' : 'كل الدليل'}</span>
           <b aria-hidden="true">←</b>
         </button>
-        <fieldset className="smart-compass__ways">
+        <button className="smart-compass__filters" type="button"
+          aria-expanded={showWays} aria-controls={listId + '-ways'}
+          onClick={() => setShowWays(open => !open)}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+            <path d="M3 7h9m5 0h4M3 17h4m5 0h9"/><circle cx="14.5" cy="7" r="2.5"/><circle cx="9.5" cy="17" r="2.5"/>
+          </svg>
+          {contact === 'all' ? 'طرق التواصل' : ways.find(([value]) => value === contact)?.[1]}
+          <ActionIcon name="chevron" className="smart-compass__chevron" />
+        </button>
+        <fieldset className="smart-compass__ways" id={listId + '-ways'}>
           <legend className="sr-only">وسيلة الوصول</legend>
           {ways.map(([value, label]) => (
             <label key={value}>
@@ -311,10 +325,16 @@ export function SmartLocalCompass({
       </form>
 
       <div className="smart-compass__shortcuts">
-
+        {variant === 'hero' && <header className="smart-compass__shortcuts-heading">
+          <h2>خدمات سريعة</h2>
+          <a href="#services">كل الأقسام <ActionIcon name="arrow" /></a>
+        </header>}
         <div>
-          {popularNeeds.map((need) => (
-            <button key={need} type="button" onClick={(event) => chooseShortcut(need, event.nativeEvent.isTrusted)}>{need}</button>
+          {quickNeeds.map(([key, need]) => (
+            <button key={key} type="button" onClick={(event) => chooseShortcut(need, event.nativeEvent.isTrusted)}>
+              {variant === 'hero' && <NeedIcon kind={key} />}
+              {need}
+            </button>
           ))}
         </div>
       </div>
