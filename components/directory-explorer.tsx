@@ -53,7 +53,8 @@ export function DirectoryExplorer({
   const vehicle = transportFilters?.vehicle || 'all';
   const destination = transportFilters?.destination || 'all';
   const hasTransportFilter = category === 'transport' && (vehicle !== 'all' || destination !== 'all');
-  const hasActiveFilter = Boolean(query || village !== 'all' || category || hasTransportFilter || contact !== 'all');
+  const canReset = Boolean(query || village !== 'all' || hasTransportFilter || contact !== 'all');
+  const hasActiveFilter = canReset || Boolean(category);
   const quickVillages = villages.filter((item) => item.name !== 'مركز العسيرات');
   const activeVillage = village !== 'all' ? villages.find((item) => item.name === village) : undefined;
   const local = identifyLocality(query, village);
@@ -145,18 +146,18 @@ export function DirectoryExplorer({
         <form key={JSON.stringify([query, village])} className="explorer__tools" action={`${pathname}#reach-options`} method="get" role="search">
           <div className="search-field">
             <span className="search-field__brand" aria-hidden="true"><BrandMark compact /></span>
-            <label className="sr-only" htmlFor="directory-search">ابحث في الدليل</label>
+            <label className="sr-only" htmlFor={category ? 'directory-search' : 'directory-refine'}>ابحث في الدليل</label>
             <input
-              id="directory-search"
+              id={category ? 'directory-search' : 'directory-refine'}
               name="q"
               defaultValue={query}
-              placeholder="مثال: صيدلية، أسنان، سباك، مدرسة، أولاد حمزة..."
+              placeholder={category ? 'ابحث داخل القسم' : 'اسم الخدمة أو المكان'}
               inputMode="search"
               autoComplete="off"
             />
             <span className="search-field__hint">بحث ذكي</span>
             <button type="submit" className="button button--primary">بحث</button>
-            {hasActiveFilter && <Link href={pathname} className="button button--ghost">مسح</Link>}
+            {canReset && <Link href={pathname} className="button button--ghost">مسح</Link>}
           </div>
 
           <label className="select-field" htmlFor="directory-village">
@@ -230,7 +231,7 @@ export function DirectoryExplorer({
           {category === 'transport' && vehicle !== 'all' && <span>المركبة: <b>{getTransportVehicleLabel(vehicle)}</b></span>}
           {category === 'transport' && destination !== 'all' && <span>الوجهة: <b>{getTransportDestinationLabel(destination)}</b></span>}
           {result.total > result.pageSize && <span>عرض {result.from.toLocaleString('ar-EG')}–{result.to.toLocaleString('ar-EG')}</span>}
-          {hasActiveFilter && <Link href={pathname}>إلغاء كل الفلاتر</Link>}
+          {canReset && <Link href={pathname}>إلغاء كل الفلاتر</Link>}
         </div>
       </div>
 
@@ -254,7 +255,7 @@ export function DirectoryExplorer({
             </Link>
           ))}
         </nav>
-        {hasActiveFilter && (
+        {canReset && (
           <div className={reach.summary}>
             <span role="status">{result.total.toLocaleString('ar-EG')} نتيجة</span>
             <a href="#directory-search">تعديل البحث</a>

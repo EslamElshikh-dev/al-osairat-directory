@@ -14,6 +14,7 @@ import { FaqSection } from '@/components/faq-section';
 import { HomeMemberReviews } from '@/components/home-member-reviews';
 import { SmartLocalCompass } from '@/components/smart-local-compass';
 import { HomeNews } from '@/components/home-news';
+import { UpdatesTicker } from '@/components/updates-ticker';
 import { homeFaq } from '@/lib/faq';
 import { blogArticles } from '@/lib/blog-published';
 import { siteConfig } from '@/lib/site';
@@ -89,19 +90,21 @@ export default async function HomePage() {
 
   return (
     <main id="main-content" className={`home-redesign ${styles.home}`}>
+      <UpdatesTicker />
       <section className="us-hero" aria-labelledby="us-hero-title">
         <div className="shell us-hero__grid">
           <div className="us-hero__intro">
-            <div className="us-hero__eyebrow"><span>من قلب سوهاج</span><span>من أهل البلد، لأهل البلد</span></div>
-            <h1 id="us-hero-title">العسيرات <em>بين إيديك</em></h1>
+            <div className="us-hero__eyebrow"><span><ActionIcon name="pin" className={styles.locationIcon} />من قلب سوهاج</span><span>من أهل البلد، لأهل البلد</span></div>
+            <h1 id="us-hero-title">العسيرات <em>بين إيديك<svg className={styles.stroke} viewBox="0 0 150 12" aria-hidden="true"><path d="M1 9C38 1 112 -4 149 7Q151 10 145 10C111 5 60 4 2 11Z" fill="currentColor"/></svg></em></h1>
             <p>دوّر على خدمة في قريتك، واتصل بصاحبها أو شوف مكانها على الخريطة.</p>
           </div>
           <div className="us-hero__search">
             <SmartLocalCompass villages={villages.filter((village) => village.name !== 'مركز العسيرات').map(({ name, slug }) => ({ name, slug }))} />
             <nav className={styles.quick} aria-label="خدمات أهل العسيرات">
-              <Link prefetch={false} href="/news#latest-news"><HomeRouteIcon kind="news" />الأخبار</Link>
-              <Link prefetch={false} href="/jobs#opportunities"><HomeRouteIcon kind="jobs" />فرص شغل</Link>
-              <Link prefetch={false} href="/community#activity"><HomeRouteIcon kind="community" />تجارب الناس</Link>
+              <h2>من بلدنا</h2>
+              <Link prefetch={false} href="/news#latest-news"><Image className={styles.routeImage} src="/images/directory/blog-landmarks.webp" alt="" fill sizes="(max-width: 760px) 32vw, 1px" /><HomeRouteIcon kind="news" /><span>الأخبار</span></Link>
+              <Link prefetch={false} href="/jobs#opportunities"><Image className={styles.routeImage} src="/images/directory/blog-craftsmen.webp" alt="" fill sizes="(max-width: 760px) 32vw, 1px" /><HomeRouteIcon kind="jobs" /><span>فرص شغل</span></Link>
+              <Link prefetch={false} href="/community#activity"><Image className={styles.routeImage} src="/images/directory/blog-families.webp" alt="" fill sizes="(max-width: 760px) 32vw, 1px" /><HomeRouteIcon kind="community" /><span>تجارب الناس</span></Link>
               <Link prefetch={false} href="/contribute"><ActionIcon name="add" />أضف نشاطك</Link>
             </nav>
           </div>
@@ -112,7 +115,7 @@ export default async function HomePage() {
           </div>
           <aside className={`us-place ${styles.postcard}`} aria-label="العسيرات، محافظة سوهاج">
             <div className={styles.postcardPhoto}>
-              <Image src="/images/directory/hero-al-osairat.webp" alt="مشهد تعبيري لحقول وقرى العسيرات عند الشروق" fill preload sizes="(max-width: 760px) 92vw, (max-width: 1100px) 40vw, 490px" />
+              <Image src="/images/directory/hero-al-osairat.webp" alt="مشهد تعبيري لحقول وقرى العسيرات عند الشروق" fill preload sizes="(max-width: 760px) 100vw, (max-width: 1100px) 40vw, 490px" />
               <div className={styles.postcardTop}><span>من قلب الصعيد</span><small>صورة تعبيرية</small></div>
               <div className={styles.postcardStamp} aria-hidden="true"><BrandMark /><span>العسيرات<br /><small>سوهاج · مصر</small></span></div>
               <div className={styles.postcardCaption}><span>هنا جذورنا، وهنا حكايتنا</span><strong>بلد لها روح.</strong><p>وحكاية في كل طريق.</p></div>
