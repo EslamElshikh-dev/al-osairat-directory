@@ -140,7 +140,7 @@
   .page:global(.interior-redesign) :global(.geo-hero__copy) h1,
   .page:global(.interior-redesign) :global(.village-hero__content) h1 { font-size: clamp(1.45rem, 5.6vw, 2rem); line-height: 1.5; margin: 0; }
   .page:global(.interior-redesign) :global(.geo-hero__copy) > p,
-  .page:global(.interior-redesign) :global(.village-hero__content) > p { font-size: .84rem; margin-block: 6px; }
+  .page:global(.interior-redesign) :global(.village-hero__content) > p { font-size: var(--phone-copy); line-height: 1.8; margin-block: 6px; }
   .page:global(.interior-redesign) :global(.geo-hero__copy) :global(.catalog-hero__kicker),
   .page:global(.interior-redesign) :global(.geo-hero__copy) h1 br,
   .page:global(.interior-redesign) :global(.villages-showcase .section-heading),
@@ -165,7 +165,10 @@
   .page:global(.interior-redesign) :global(.villages-showcase) { padding-top: 0; }
   .jumpNav { gap: 7px; padding-block: 15px; margin-bottom: 15px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
   .jumpNav > span { flex: none; }
-  .jumpNav a { flex: 0 0 auto; justify-content: center; padding: 8px 11px; font-size: .78rem; }
+  .jumpNav a { flex: 0 0 auto; justify-content: center; padding: 8px 11px; font-size: var(--phone-label); font-weight: 600; }
+  .cardDescription { font-size: var(--phone-copy); line-height: 1.8; }
+  .cardMetrics small, .serviceLinks a, .localityLinks a { font-size: var(--phone-caption); }
+  .localityDetails summary, .cardFooter { font-size: var(--phone-label); }
   .cards { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .villageCard, .featuredCard { grid-column: auto; padding: 21px; }
   .cardTitle, .featuredCard .cardTitle { font-size: 1.65rem; }

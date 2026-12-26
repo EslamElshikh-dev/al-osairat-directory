@@ -230,10 +230,11 @@
 @media (max-width: 760px) {
   .root { min-height: 44px; grid-template-columns: auto minmax(0,1fr) 44px; }
   .heading { min-width: 78px; padding-inline: 9px; }
-  .heading strong, .fallback { font-size: 11px; }
+  .heading strong, .fallback { font-size: .8125rem; font-weight: 600; }
   .control { width: 44px; }
   .item, .control, .fallback { min-height: 44px; }
   .item { padding-inline: 12px; }
-  .item strong { font-size: 12px; }
+  .item strong { font-size: var(--phone-caption); font-weight: 550; }
+  .item > span { font-size: .75rem; }
 }
 @media(prefers-reduced-motion:reduce){.control{display:none;}.root{grid-template-columns:auto minmax(0,1fr);}}

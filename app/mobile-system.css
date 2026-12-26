@@ -123,7 +123,7 @@
   /* Prevent iOS form zoom and make primary controls reliably tappable. */
   :where(input:not([type="checkbox"]):not([type="radio"]), textarea, select) {
     max-width: 100%;
-    font-size: 16px !important;
+    font-size: max(16px, 1rem) !important;
   }
 
   :where(.button, .header-mobile-action, .account-trigger, .notification-bell,

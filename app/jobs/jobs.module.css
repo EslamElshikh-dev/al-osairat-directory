@@ -34,6 +34,10 @@
 .filters label,.filters :is(input,select) { min-width:0; }
 @media(min-width:761px) { .board .filters { grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,.8fr); } }
 @media(max-width:760px) {
+  .hero h1 { font-size: clamp(1.8rem, 1.2rem + 3vw, 2.25rem); line-height: 1.4; letter-spacing: normal; font-weight: 680; }
+  .heroCopy p, .heroActions a { font-size: var(--phone-copy); line-height: 1.85; }
+  .heroActions a { font-weight: 620; }
+  .eyebrow, .steps span, .boardFrame .scope button, .tabs button { font-size: var(--phone-caption); font-weight: 570; }
   .filters :is(input,select),.form :is(input,textarea,select) { font-size:1rem; }
   .results { padding:12px 15px; gap:6px; }
   .results button { font-size:.78rem; padding-inline:10px; }

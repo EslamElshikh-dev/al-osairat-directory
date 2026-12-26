@@ -23,7 +23,43 @@
 @media (max-width: 760px) {
   .card:global(.listing-card) { padding: 16px; border-radius: 16px; box-shadow: 0 3px 0 #e6e8da; }
   .card:global(.listing-card) :global(.listing-card__media) { display: block; height: 144px; margin: -16px -16px 14px; }
-  .card:global(.listing-card) :global(.listing-card__top h3) { font-size: 1rem; }
+  /* Keep names and addresses at the same scale in results and related activities. */
+  :global(main :is(.listing-grid, .living-related-card)) .card:global(.listing-card) :global(.listing-card__top h3) {
+    font-size: 1.1875rem;
+    line-height: 1.55;
+    font-weight: 670;
+    letter-spacing: normal;
+  }
+  :global(main :is(.listing-grid, .living-related-card)) .card:global(.listing-card) :global(.listing-card__specialty) {
+    font-size: var(--phone-label);
+    display: block;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    font-weight: 510;
+    line-height: 1.6;
+  }
+  :global(main :is(.listing-grid, .living-related-card)) .card:global(.listing-card) :global(.listing-card__location) {
+    font-size: var(--phone-copy);
+    line-height: 1.7;
+    font-weight: 400;
+    color: #455f54;
+    text-wrap: pretty;
+  }
+  :global(main :is(.listing-grid, .living-related-card)) .card:global(.listing-card) :global(.listing-card__actions .button) {
+    font-size: var(--phone-label);
+    line-height: 1.5;
+    font-weight: 600;
+  }
+  .card:global(.listing-card) :global(.listing-card__meta > span),
+  .card:global(.listing-card) :global(.listing-card__media-category) { font-size: var(--phone-caption); }
+  .card:global(.listing-card) :global(.listing-card__trust-chip),
+  .card:global(.listing-card) :global(.listing-card__trust-row time),
+  .card:global(.listing-card) :global(.listing-card__source),
+  .card:global(.listing-card) :global(.listing-card__media .directory-media__label) {
+    font-size: .8125rem;
+    line-height: 1.55;
+    font-weight: 500;
+  }
   .card:global(.listing-card) :global(.listing-card__media > img) { transform: none; transition: none; }
 }
 @media (prefers-reduced-motion: reduce) { .card:global(.listing-card) :global(.listing-card__media > img) { transition: none; } }

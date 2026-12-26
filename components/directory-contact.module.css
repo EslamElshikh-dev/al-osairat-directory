@@ -117,3 +117,9 @@
 }
 .place strong { color: #174c3a; text-decoration: underline; text-underline-offset: 4px; }
 .place:focus-visible { outline: 3px solid #b57925; outline-offset: 3px; }
+
+@media (max-width: 760px) {
+  .heading strong { font-weight: 650; }
+  .choices a, .choices b, .summary, .summary a { font-size: var(--phone-label); font-weight: 590; }
+  .panel small { font-size: var(--phone-caption); }
+}
