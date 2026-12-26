@@ -515,3 +515,9 @@
   .editorial .filters label:nth-child(-n+2) { grid-column:1 / -1; }
   .editorial .filters :is(input,select) { padding-inline:8px; }
 }
+
+@media (max-width: 760px) {
+  .editorial .hero h1 { font-size: clamp(1.8rem, 1.2rem + 3vw, 2.25rem); font-weight: 680; letter-spacing: normal; }
+  .editorial .heroContent > p { font-size: var(--phone-copy); line-height: 1.85; }
+  .editorial .heroActions :global(.button) { font-size: var(--phone-label); font-weight: 600; }
+}

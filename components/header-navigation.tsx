@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { setLocalStorageValue, useLocalStorageValue } from '@/lib/use-browser-state';
 import { useEffect, useRef, useState } from 'react';
 
 const routes = [
@@ -11,12 +12,25 @@ const routes = [
 ] as const;
 const moreRoutes = [['/members', 'أهل الدليل'], ['/emergency', 'أرقام مهمة'], ['/install', 'ثبّت الدليل'], ['/developer', 'عن المطوّر']] as const;
 
+const textSizeKey = 'usayrat:phone-text-size';
+const textSizes = [['small', 'صغير'], ['normal', 'عادي'], ['large', 'كبير']] as const;
+
 export function HeaderNavigation() {
   const pathname = usePathname();
-  return <NavigationMenu key={pathname} pathname={pathname} />;
+  const stored = useLocalStorageValue(textSizeKey);
+  const size = stored === 'small' || stored === 'large' ? stored : 'normal';
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (size === 'normal') return;
+    root.dataset.phoneText = size;
+    return () => { delete root.dataset.phoneText; };
+  }, [size]);
+
+  return <NavigationMenu key={pathname} pathname={pathname} size={size} />;
 }
 
-function NavigationMenu({ pathname }: { pathname: string }) {
+function NavigationMenu({ pathname, size }: { pathname: string; size: typeof textSizes[number][0] }) {
   const [openedAt, setOpenedAt] = useState<string | null>(null);
   const open = openedAt === pathname;
   const root = useRef<HTMLDivElement>(null);
@@ -45,6 +59,18 @@ function NavigationMenu({ pathname }: { pathname: string }) {
     </button>
     {open && <nav id="us-site-menu" className="us-menu" aria-label="كل أقسام دليل العسيرات">
       <div className="us-menu__intro"><strong>تروح فين؟</strong><span>العسيرات كلها بين إيديك</span></div>
+      <div className="phone-text" role="radiogroup" aria-labelledby="phone-text-label">
+        <strong id="phone-text-label">حجم الخط</strong>
+        <div>
+          {textSizes.map(([value, label]) => (
+            <label key={value}>
+              <input type="radio" name="phone-text" value={value} checked={size === value}
+                onChange={() => setLocalStorageValue(textSizeKey, value)} />
+              <span>{label}</span>
+            </label>
+          ))}
+        </div>
+      </div>
       <div className="us-menu__routes">{[...routes, ...moreRoutes].map(([href, title]) => <Link key={href} href={href} prefetch={false} aria-current={active(href) ? 'page' : undefined} onClick={() => setOpenedAt(null)}>{title}</Link>)}</div>
     </nav>}
   </div>;

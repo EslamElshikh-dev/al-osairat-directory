@@ -85,14 +85,19 @@
 }
 @media (max-width: 760px) {
   .page:global(.interior-redesign) :global(.detail-hero__premium-grid) { padding-block: 28px 38px; }
-  .page:global(.interior-redesign) :global(.detail-hero__content) h1 { font-size: clamp(2rem, 8vw, 2.9rem); line-height: 1.5; }
-  .page:global(.interior-redesign) :global(.detail-hero__content) > p { font-size: .92rem; }
+  .page:global(.interior-redesign) :global(.detail-hero__content) h1 { font-size: clamp(1.5rem, 1rem + 2.2vw, 2rem); font-weight: 670; line-height: 1.5; letter-spacing: normal; margin: 0; }
+  .page:global(.interior-redesign) :global(.detail-hero__content) > p { font-size: var(--phone-copy); line-height: 1.8; margin-block: 7px; }
+  .page:global(.interior-redesign) :global(.detail-actions--hero .button) { font-size: var(--phone-label); font-weight: 600; white-space: normal; }
   .page:global(.interior-redesign) :global(.detail-hero__media) { height: 230px; }
   .page:global(.interior-redesign) :global(.detail-hero__summary) { border-radius: 18px; padding: 12px 12px 17px; }
+  .page:global(.interior-redesign) :global(.detail-hero__identity .eyebrow),
+  .page:global(.interior-redesign) :global(.detail-hero__scope),
+  .beforeVisit strong { font-size: var(--phone-label); font-weight: 600; line-height: 1.65; }
   .beforeVisit { padding: 13px; }
+  .beforeVisit p { font-size: var(--phone-label); line-height: 1.75; }
   .sectionNav { gap: 7px; padding-block: 18px; }
   .sectionNav > span { flex-basis: 100%; margin-bottom: 4px; }
-  .sectionNav a { flex: 1 0 auto; justify-content: center; padding: 9px 12px; font-size: .78rem; }
+  .sectionNav a { flex: 1 0 auto; justify-content: center; padding: 9px 12px; font-size: var(--phone-caption); }
   .page:global(.interior-redesign) :global(.living-status-strip) { gap: 10px; }
   .page:global(.interior-redesign) :global(.living-status-card) { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px; }
   .page:global(.interior-redesign) :global(.detail-card--premium) { padding: 18px; }
