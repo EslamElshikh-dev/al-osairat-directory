@@ -131,7 +131,8 @@
   .gallery[data-gallery=sourced]:not(:has(.thumbs)) .frame { bottom: 53px; }
   .gallery[data-gallery=sourced]:not(:has(.thumbs)) .label { bottom: 20px; }
   .expand, .label { font-family: var(--phone-type); }
-  .label { bottom: 26px; font-weight: 465; }
+  .label { bottom: 26px; font-size: .75rem; font-weight: 510; padding: 3px 9px; border-radius: 8px; }
+  .expand svg { width: 19px; height: 19px; }
   .gallery:has(.thumbs) .label { bottom: 8px; }
   .thumbs { padding-block: 7px 24px; }
 }

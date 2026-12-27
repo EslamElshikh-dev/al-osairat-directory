@@ -132,7 +132,7 @@
 .footer button:first-child svg { transform: rotate(180deg); }
 .footer a { flex: 1; color: #0a4335; background: #ffda82; }
 .sheet :is(button:enabled, a):active { filter: brightness(.92); }
-@media (max-width: 385px) {
+@media (max-width: 355px) {
   .footer button { gap: 3px; }
   .contacts a:nth-last-child(3), .contacts a:nth-last-child(3) ~ a { flex: 1 1 28%; flex-direction: column; gap: 4px; padding-inline: 2px; font-size: var(--phone-caption); }
 }
@@ -151,8 +151,13 @@
 
 @media (max-width: 760px) {
   .sheet :is(.bar,.identity,.footer,.contacts,.line strong,.footer a,.footer button) { font-family: var(--phone-type); }
-  .sheet .identity h2 { font: 635 max(18px, 1.1875rem)/1.55 var(--phone-type); text-wrap: pretty; }
-  .sheet .identity { font-size: .9375rem; font-weight: 500; }
-  .sheet .contacts a { font-size: .9375rem; font-weight: 550; }
-  .sheet .footer :is(button,a) { font-size: .9375rem; font-weight: 550; }
+  .sheet .identity :global(.category-visual) { width: 44px; height: 44px; border-radius: 14px; }
+  .sheet .identity h2 { font: 640 max(18px, 1.125rem)/1.55 var(--phone-type); text-wrap: pretty; }
+  .sheet .identity { font-size: var(--phone-label); font-weight: 500; }
+  .sheet .contacts a, .sheet .footer :is(button,a) {
+    font-size: var(--phone-label);
+    font-weight: 565;
+    min-height: 44px;
+    border-radius: 12px;
+  }
 }

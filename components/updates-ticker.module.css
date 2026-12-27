@@ -228,6 +228,8 @@
 .item > span { padding:1px 6px; font-size:10px; }
 .item:focus-visible { outline:2px solid #f0c66d;outline-offset:-3px;background:#1c4c3c; }
 @media (max-width: 760px) {
+  /* On a listing, keep the photo and contact links immediately below the header. */
+  .root:has(~ :global(main > [data-search-detail])) { display: none; }
   .root { min-height: 44px; grid-template-columns: auto minmax(0,1fr) 44px; }
   .heading { min-width: 78px; padding-inline: 9px; }
   .heading strong, .fallback { font-size: .8125rem; font-weight: 600; }
