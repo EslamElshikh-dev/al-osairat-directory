@@ -1,7 +1,7 @@
 import { jsonLdStringify } from '@/lib/json-ld';
 import type { Metadata } from 'next';
-import Image from '@/components/site-image';
-import { businessImageUrl } from '@/lib/business-images';
+import { ListingGallery } from '@/components/listing-gallery';
+import { ActionIcon } from '@/components/action-icon';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { categoryById, listings, type DirectoryListing } from '@/lib/data';
@@ -11,16 +11,15 @@ import { isVillageCategoryLandingEligible, villageCategoryLandingPath, villageFo
 import { isFallbackScope, isListingIndexable, villagePathByName } from '@/lib/seo-growth';
 import { googleMapsHref, hasListingMap, normalizeRouteSlug, phoneHref, siteConfig, sourceDescription, sourceLabel, verificationStatusLabel, whatsappHref } from '@/lib/site';
 import { ContactIcon } from '@/components/contact-icon';
-import { ListingTools } from '@/components/listing-tools';
+import { CopyAddress, ListingTools } from '@/components/listing-tools';
 import { ReturnToResults } from '@/components/result-position';
 import { ListingCard } from '@/components/listing-card';
 import { FavoriteButton } from '@/components/favorite-button';
 import { ListingReport } from '@/components/listing-report';
 import { CategoryVisual } from '@/components/category-visual';
 import { BrandMark } from '@/components/brand-mark';
-import { imageForListing } from '@/lib/directory-images';
+import { listingGallery } from '@/lib/directory-images';
 import { villageCategoryDirectoryHref } from '@/lib/discovery';
-import { latestScanImageForListing } from '@/lib/latest-scan-images';
 import { MemberReviews } from '@/components/member-reviews';
 import { SandContextLink } from '@/components/sand-context-link';
 import { formatLivingDate, getLivingRelatedListings, listingFreshness, listingTrust } from '@/lib/living-directory';
@@ -55,7 +54,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const location = listing.location.length <= 48 ? listing.location : listing.village;
   const description = listing.publication && listing.description ? listing.description
     : `${listing.title}، ${service} في ${location}. بيانات التواصل والموقع ضمن دليل العسيرات.`;
-  const image = listing.imagePaths?.length ? imageForListing(listing) : latestScanImageForListing(listing) || imageForListing(listing);
+  const [image] = listingGallery(listing);
 
   return buildPageMetadata({
     title,
@@ -106,7 +105,13 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
   const fallbackScope = isFallbackScope(listing.village);
   const villagePath = villagePathByName(listing.village);
   const scopeLabel = fallbackScope ? 'مركز العسيرات' : `${listing.village} · مركز العسيرات`;
-  const coverImage = listing.imagePaths?.length ? imageForListing(listing) : latestScanImageForListing(listing) || imageForListing(listing);
+  const photos = listingGallery(listing);
+  const needsAddress = Boolean(listing.publication && !hasMap);
+  const specialty = listing.subCategory && listing.subCategory !== category.shortLabel
+    && listing.title !== listing.subCategory && !listing.title.startsWith(listing.subCategory + ' ') ? listing.subCategory : '';
+  const longTitle = listing.title.length > 42;
+  const showSpecialtyBelow = specialty.length > 52 || (longTitle && Boolean(specialty));
+  const hasRating = typeof listing.rating === 'number' && listing.reviewCount > 0;
   const freshness = listingFreshness(listing);
   const trust = listingTrust(listing);
   const livingUpdatedLabel = formatLivingDate(listing.lastUpdatedAt);
@@ -177,8 +182,11 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
     <main id="main-content" className={`page-main interior-redesign ${styles.page}`}>
       <section className="detail-hero detail-hero--premium" data-search-detail>
         <div className="shell detail-hero__premium-grid">
-          <div className="detail-hero__content">
-            <div className={styles.returnLink}><ReturnToResults /></div>
+          <div className={styles.returnLink}>
+            <ReturnToResults />
+            <Link href={`/directory/${listing.category}`}><ActionIcon name="arrow" />{category.shortLabel}</Link>
+          </div>
+          <div className="detail-hero__content" data-long-title={longTitle || undefined}>
             <nav className="breadcrumbs" aria-label="مسار التنقل">
               <Link href="/">الرئيسية</Link><span>/</span>
               <Link href={`/directory/${listing.category}`}>{category.shortLabel}</Link><span>/</span>
@@ -188,41 +196,41 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
 
             <div className="detail-hero__identity">
               <CategoryVisual category={listing.category} size="lg" />
-              <div>
-                <span className="eyebrow">{listing.subCategory || category.shortLabel}</span>
-                <span className="detail-hero__scope">{scopeLabel}</span>
+              <div className={styles.heading}>
+                <span className="eyebrow" data-secondary={!specialty || showSpecialtyBelow || undefined}>{listing.subCategory || category.shortLabel}</span>
+                <span className="detail-hero__scope">
+                  <ActionIcon name="pin" />
+                  {villagePath ? <Link href={villagePath}>{scopeLabel}</Link> : scopeLabel}
+                </span>
               </div>
             </div>
 
             <h1>{listing.title}</h1>
             <p>{listing.location}</p>
-            <ListingTools hero phone={phone} title={listing.title} url={`${siteConfig.url}/listing/${listing.slug}`} />
-            <div className="detail-actions detail-actions--hero">
-              <FavoriteButton listingId={listing.id} variant="hero" showLabel />
-              {listing.websiteUrl ? <a className="button button--outline-light" href={listing.websiteUrl} target="_blank" rel="noopener noreferrer">الموقع الإلكتروني</a> : null}
-              {phone && <a className="button button--light" href={phone}><ContactIcon kind="call" animate /><span>اتصال مباشر</span></a>}
-              {whatsapp && <a className="button button--outline-light" href={whatsapp} target="_blank" rel="noreferrer"><ContactIcon kind="whatsapp" animate /><span>واتساب</span></a>}
-              {listing.publication && !hasMap
-                ? <a className="button button--outline-light" href="#correct-data">تعرف العنوان؟ ساعدنا نكمّل البيانات</a>
-                : <a className="button button--outline-light" href={maps} target="_blank" rel="noreferrer"><ContactIcon kind="map" animate /><span>{hasMap ? 'فتح في الخرائط' : 'بحث بالعنوان'}</span></a>}
+            <div className={styles.reach}>
+              <div className="detail-actions detail-actions--hero" role="group" aria-label="التواصل والوصول">
+                {phone && <a className="button button--light" href={phone} aria-label={`اتصال مباشر بـ ${listing.title}`}><ContactIcon kind="call" animate /><span>اتصال</span></a>}
+                {whatsapp && <a className="button button--outline-light" href={whatsapp} target="_blank" rel="noreferrer" aria-label={`واتساب ${listing.title}`}><ContactIcon kind="whatsapp" animate /><span>واتساب</span></a>}
+                {needsAddress
+                  ? <a className="button button--outline-light" href="#correct-data"><ActionIcon name="pin" />أضف العنوان</a>
+                  : <a className="button button--outline-light" href={maps} target="_blank" rel="noreferrer" data-approximate={!hasMap || undefined}>
+                    <ContactIcon kind="map" animate /><span>{hasMap ? 'الخريطة' : 'بحث بالعنوان'}</span>
+                  </a>}
+              </div>
+              <div className={styles.utilities} data-number={Boolean(phone)}>
+                <ListingTools key={listing.id} hero phone={phone} title={listing.title} url={`${siteConfig.url}/listing/${listing.slug}`} />
+                <FavoriteButton listingId={listing.id} variant="hero" showLabel />
+              </div>
+              {listing.websiteUrl && <a className={`button button--outline-light ${styles.website}`} href={listing.websiteUrl} target="_blank" rel="noopener noreferrer">الموقع الإلكتروني ↗</a>}
             </div>
-            <div className={styles.beforeVisit}>
+            <div className={styles.beforeVisit} data-located={hasMap || undefined}>
               <span aria-hidden="true"><ContactIcon kind={phone ? 'call' : 'map'} compact /></span>
-              <div><strong>قبل ما تتحرك</strong><p>{phone ? 'اتصل للاستفسار عن المواعيد والخدمة قبل الزيارة.' : hasMap ? 'راجع موقع النشاط على الخريطة قبل الزيارة.' : listing.publication ? 'المتاح حاليًا اسم القرية فقط. تأكد من العنوان قبل ما تروح.' : 'البحث بالعنوان تقريبي. تأكد من المكان قبل الزيارة.'}</p></div>
+              <div><strong>قبل ما تتحرك</strong><p>{needsAddress ? 'المتاح حاليًا اسم القرية فقط. ساعدنا نكمّل العنوان.' : !hasMap ? 'نتيجة البحث بالعنوان تقريبية. اتأكد من المكان قبل ما تروح.' : phone ? 'اتصل للاستفسار عن المواعيد والخدمة قبل الزيارة.' : 'راجع موقع النشاط على الخريطة قبل الزيارة.'}</p></div>
             </div>
           </div>
 
           <aside className="detail-hero__summary" aria-label="ملخص بيانات النشاط">
-            <div className="detail-hero__media">
-              <Image unoptimized={coverImage.src.startsWith('/api/')} src={coverImage.src} alt={coverImage.alt} fill priority sizes="(max-width: 1000px) 90vw, 480px" />
-              <span className="directory-media__shade" aria-hidden="true" />
-              <span className="directory-media__label">{coverImage.label}</span>
-              {hasMap && (
-                <a className="detail-hero__media-source" href={maps} target="_blank" rel="noreferrer">
-                  صور ومعلومات المكان على خرائط Google
-                </a>
-              )}
-            </div>
+            <ListingGallery key={listing.id} photos={photos} title={listing.title} />
             <span className="catalog-hero__summary-label">بطاقة النشاط في الدليل</span>
             <div className="detail-hero__summary-brand"><span aria-hidden="true"><BrandMark compact /></span><strong>{dataSourceLabel}</strong></div>
             <div className="detail-hero__summary-list">
@@ -236,12 +244,11 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
       </section>
       <nav className={`shell ${styles.sectionNav}`} aria-label="انتقل داخل صفحة النشاط">
         <span>المعلومة اللي تحتاجها</span>
-        <a href="#listing-info">بيانات النشاط</a>
+        <a href="#listing-info">البيانات</a>
         {nearby.length > 0 && <a href="#listing-related">أنشطة مشابهة</a>}
-        <a href="#listing-community-reviews">آراء المجتمع</a>
+        <a href="#listing-community-reviews">الآراء</a>
         <a href="#living-journey-title">كمّل مشوارك</a>
       </nav>
-      {listing.imagePaths?.length ? <section className="shell published-business-gallery" aria-label="صور النشاط"><h2>صور النشاط</h2><div>{listing.imagePaths.map((path,index)=><a key={path} href={businessImageUrl(path)} target="_blank" rel="noreferrer"><Image unoptimized src={businessImageUrl(path)} width={440} height={300} alt={`${listing.title} — صورة ${index+1}`} loading="lazy" /></a>)}</div></section> : null}
 
 
       <section className="shell living-status-strip" aria-label="حالة النشاط داخل الدليل">
@@ -279,13 +286,31 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
             <div><span>بيانات النشاط</span><h2>المعلومات الأساسية</h2></div>
           </div>
 
-          <div className="detail-grid">
-            <div><span>القسم</span><strong>{category.label}</strong></div>
-            <div><span>{fallbackScope ? 'النطاق' : 'القرية / النطاق'}</span><strong>{listing.village}</strong></div>
-            {phone && <div><span>الهاتف</span><strong dir="ltr">{listing.phone}</strong></div>}
-            {listing.hours && <div><span>مواعيد العمل</span><strong>{listing.hours}</strong></div>}
-            {listing.deliveryAvailable && <div><span>التوصيل</span><strong>متاح بحسب المصدر</strong></div>}
-            {listing.googleMapsPlusCode && <div><span>Plus Code</span><strong dir="ltr">{listing.googleMapsPlusCode}</strong></div>}
+          <div className={`detail-grid ${styles.facts}`}>
+            {showSpecialtyBelow && <div className={styles.mobileFact}><ActionIcon name="landmark" /><span>التخصص</span><strong>{specialty}</strong></div>}
+            <div className={styles.mobileFact}>
+              <ActionIcon name="pin" />
+              <span className={styles.addressLabel}>
+                {needsAddress ? 'القرية' : 'العنوان'}
+                {!needsAddress && listing.location && <CopyAddress key={listing.id} address={listing.location} />}
+              </span>
+              <strong>{needsAddress ? listing.village : listing.location || listing.village}</strong>
+            </div>
+            {listing.hours && <div>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 6v6l3.5 2" /></svg>
+              <span>مواعيد العمل</span><strong>{listing.hours}</strong>
+            </div>}
+            {listing.deliveryAvailable && <div>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M5 17H2V5h12v12H9m5-9h4l4 5v4h-2m-4 0h-2"/><circle cx="7" cy="17" r="2"/><circle cx="18" cy="17" r="2"/></svg>
+              <span>التوصيل</span><strong>متاح بحسب المصدر</strong>
+            </div>}
+            {hasRating && <div className={styles.mobileFact}><ActionIcon name="star" /><span>{listing.ratingSource === 'google' ? 'تقييم خرائط Google' : 'تقييم المصدر الخارجي'}</span>
+              <strong><bdi dir="ltr">{listing.rating?.toFixed(1)} / 5</bdi> · {listing.reviewCount.toLocaleString('ar-EG')} مراجعة</strong>
+            </div>}
+            {listing.googleMapsPlusCode && <div><ActionIcon name="map" /><span>رمز الموقع</span><strong dir="ltr">{listing.googleMapsPlusCode}</strong></div>}
+            <div className={styles.desktopFact}><span>القسم</span><strong>{category.label}</strong></div>
+            <div className={styles.desktopFact}><span>{fallbackScope ? 'النطاق' : 'القرية / النطاق'}</span><strong>{listing.village}</strong></div>
+            {phone && <div className={styles.desktopFact}><span>الهاتف</span><strong dir="ltr">{listing.phone}</strong></div>}
           </div>
 
           {listing.description && <div className="detail-description"><span className="detail-section-label">نبذة</span><h2>معلومات إضافية</h2><p>{listing.description}</p></div>}
@@ -306,38 +331,41 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
               <Link className="button button--soft" href="/account#my-businesses">تعديل نشاط تملكه</Link>
               <Link className="button button--ghost" href="/account#business-submissions">أضف نشاطك</Link>
             </div>
-            <ListingReport listingId={listing.id} listingTitle={listing.title} missingPhone={!phone} missingMap={!hasMap} />
+            <ListingReport listingId={listing.id} listingTitle={listing.title} missingPhone={!phone} missingMap={!hasMap} addressFirst={needsAddress} />
           </div>
 
-          <section className="living-timeline" aria-labelledby="living-timeline-title">
-            <div className="living-timeline__heading">
-              <span>نبض السجل</span>
-              <h2 id="living-timeline-title">رحلة البيانات والمجتمع</h2>
-              <p>المصدر المرتبط بالنشاط، وآخر مراجعة مسجلة، وتجارب الأعضاء في مكان واحد.</p>
-            </div>
-            <ol>
-              <li className="is-source">
-                <span aria-hidden="true">01</span>
-                <div><small>المصدر الحالي</small><strong>{trust.label}</strong><p>{trust.detail}</p></div>
-              </li>
-              {livingUpdatedLabel ? (
-                <li className="is-update">
-                  <span aria-hidden="true">02</span>
-                  <div><small>آخر مراجعة موثقة</small><strong>{livingUpdatedLabel}</strong><p>{freshness.detail}</p></div>
+          <details className={styles.history}>
+            <summary>سجل المراجعة ومصادر البيانات <ActionIcon name="chevron" /></summary>
+            <section className="living-timeline" aria-labelledby="living-timeline-title">
+              <div className="living-timeline__heading">
+                <span>نبض السجل</span>
+                <h2 id="living-timeline-title">رحلة البيانات والمجتمع</h2>
+                <p>المصدر المرتبط بالنشاط، وآخر مراجعة مسجلة، وتجارب الأعضاء في مكان واحد.</p>
+              </div>
+              <ol>
+                <li className="is-source">
+                  <span aria-hidden="true">01</span>
+                  <div><small>المصدر الحالي</small><strong>{trust.label}</strong><p>{trust.detail}</p></div>
                 </li>
-              ) : null}
-              {hasMap ? (
-                <li className="is-map">
-                  <span aria-hidden="true">03</span>
-                  <div><small>مرجع المكان</small><strong>موقع مرتبط بخرائط Google</strong><p>يمكن فتح المرجع الخارجي للتحقق من المكان والمعلومات المتاحة هناك.</p></div>
+                {livingUpdatedLabel ? (
+                  <li className="is-update">
+                    <span aria-hidden="true">02</span>
+                    <div><small>آخر مراجعة موثقة</small><strong>{livingUpdatedLabel}</strong><p>{freshness.detail}</p></div>
+                  </li>
+                ) : null}
+                {hasMap ? (
+                  <li className="is-map">
+                    <span aria-hidden="true">03</span>
+                    <div><small>مرجع المكان</small><strong>موقع مرتبط بخرائط Google</strong><p>يمكن فتح المرجع الخارجي للتحقق من المكان والمعلومات المتاحة هناك.</p></div>
+                  </li>
+                ) : null}
+                <li className="is-community">
+                  <span aria-hidden="true">✦</span>
+                  <div><small>المرحلة الحية</small><strong>آراء وردود أعضاء الدليل</strong><p><a href="#listing-community-reviews">انتقل لتجارب المجتمع وردود الأعضاء ↓</a></p></div>
                 </li>
-              ) : null}
-              <li className="is-community">
-                <span aria-hidden="true">✦</span>
-                <div><small>المرحلة الحية</small><strong>آراء وردود أعضاء الدليل</strong><p><a href="#listing-community-reviews">انتقل لتجارب المجتمع وردود الأعضاء ↓</a></p></div>
-              </li>
-            </ol>
-          </section>
+              </ol>
+            </section>
+          </details>
         </article>
 
         <aside id="listing-related" className="detail-aside detail-aside--premium">
@@ -378,13 +406,12 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
 
       <section className="shell living-journey" aria-labelledby="living-journey-title">
         <div className="living-journey__intro">
-          <span className="eyebrow eyebrow--dark">رحلة محلية واحدة</span>
-          <h2 id="living-journey-title">من المكان للمعلومة… ومن المعلومة للناس</h2>
-          <p>بدل ما تنتهي الزيارة عند بطاقة النشاط، كمّل للقرية أو المجتمع أو اطلب من سَند يجيب لك بدائل بنفس السياق.</p>
+          <h2 id="living-journey-title">كمّل مشوارك في العسيرات</h2>
+          <p>شوف تجارب أهل البلد أو اسأل سَند عن بدائل قريبة.</p>
         </div>
         <nav className="living-journey__rail" aria-label="رحلة الاستكشاف داخل دليل العسيرات">
           {villagePath ? <Link href={villagePath}><span>01</span><small>المكان</small><strong>{listing.village}</strong></Link> : null}
-          <a className="is-current" href="#main-content"><span>02</span><small>أنت هنا</small><strong>{listing.title}</strong></a>
+          <a className="is-current" href="#main-content"><span>02</span><small>النشاط</small><strong>أول الصفحة</strong></a>
           <Link href="/community"><span>03</span><small>الناس</small><strong>نبض المجتمع</strong></Link>
           <SandContextLink
             className="living-journey__sand"
