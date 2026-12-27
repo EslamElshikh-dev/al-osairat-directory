@@ -7,6 +7,7 @@ import { googleMapsHref, hasListingMap, phoneHref, sourceLabel, whatsappHref } f
 import { ContactIcon } from './contact-icon';
 import { BrandMark } from './brand-mark';
 import { CategoryVisual } from './category-visual';
+import { PreviewTrigger } from './preview-trigger';
 import { FavoriteButton } from './favorite-button';
 import styles from './listing-card.module.css';
 
@@ -90,10 +91,12 @@ export function ListingCard({ listing, compact = false, showContact = false }: {
       )}
 
       <div className="listing-card__actions listing-contact-actions">
-        <Link prefetch={false} href={`/listing/${listing.slug}`} className="button button--primary">
-          <span className="sr-only">{listing.title}: </span>
-          عرض التفاصيل
-        </Link>
+        <PreviewTrigger id={listing.id} title={listing.title}>
+          <Link prefetch={false} href={`/listing/${listing.slug}`} className="button button--primary">
+            <span className="sr-only">{listing.title}: </span>
+            عرض التفاصيل
+          </Link>
+        </PreviewTrigger>
         {phone && !showContact && (
           <a href={phone} className="button button--soft" aria-label={`اتصال بـ ${listing.title}`}>
             <ContactIcon kind="call" compact /><span>اتصال</span>

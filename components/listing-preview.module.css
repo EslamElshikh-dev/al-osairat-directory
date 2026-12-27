@@ -1,0 +1,150 @@
+.sheet {
+  position: fixed;
+  inset: auto 0 0;
+  width: min(100%, 550px);
+  max-width: none;
+  max-height: none;
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  border-radius: 28px 28px 0 0;
+  background: #fff;
+  color: #113d32;
+  box-shadow: 0 -12px 48px #011f192e;
+  overflow: hidden;
+}
+.sheet::backdrop { background: #022c28a8; }
+:global(html):has(.sheet[open]) { overflow: hidden; }
+.panel {
+  --side: clamp(12px, 4.5vw, 23px);
+  display: flex;
+  flex-direction: column;
+  max-height: calc(94dvh - env(safe-area-inset-top, 0px));
+  overflow-wrap: anywhere;
+}
+.bar button, .footer button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  cursor: pointer;
+  font: inherit;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  background: #083e37;
+  color: #e1f2e7;
+  gap: 8px;
+  padding: 11px var(--side) 4px;
+  font-size: var(--phone-caption);
+  font-weight: 550;
+}
+.bar button {
+  display: grid;
+  place-items: center;
+  color: #fff;
+  order: 1;
+  background: #ffffff19;
+  border-radius: 50%;
+}
+.content { overflow-y: auto; overscroll-behavior: contain; }
+.identity {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 8px var(--side) 19px;
+  background:
+    repeating-radial-gradient(circle at 9% 142%, transparent 0 25px, #ffdc8112 26px, transparent 27px 33px),
+    linear-gradient(#083e37, #0f584b);
+  color: #ffda82;
+  font-size: var(--phone-label);
+  font-weight: 600;
+  line-height: 1.65;
+}
+.identity :global(.category-visual) { width: 56px; height: 56px; flex: none; box-shadow: none; border-radius: 19px; }
+.sheet .identity h2 {
+  color: white;
+  margin: 0 0 3px;
+  font-size: clamp(1.25rem, 1rem + 1.7vw, 1.65rem);
+  line-height: 1.5;
+  font-weight: 680;
+  letter-spacing: normal;
+}
+.body { display: grid; gap: 12px; padding: 15px var(--side) 10px; }
+.line {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: var(--phone-copy);
+  line-height: 1.72;
+}
+.line svg { flex: none; width: 21px; height: 21px; margin-top: 3px; color: #0c785a; }
+.line strong { font-weight: 650; }
+.line p { margin: 0; font-size: var(--phone-copy); color: #466258; line-height: 1.75; }
+.contacts {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  padding: 10px var(--side) 13px;
+  box-shadow: 0 -8px 14px #103f3309;
+}
+.contacts:empty { display: none; }
+.contacts a, .footer a, .footer button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 50px;
+  border-radius: 15px;
+  font-size: var(--phone-label);
+  font-weight: 620;
+  line-height: 1.6;
+  padding: 7px;
+  text-decoration: none;
+  text-align: center;
+}
+.contacts a { flex: 1 1 auto; padding-inline: 4px; }
+.contacts .call { background: #07694f; color: #fff; }
+.contacts .whatsapp { background: #dbf6e7; color: #05623b; }
+.contacts .map { background: #fff1d4; color: #734d11; }
+.contacts [data-contact-icon] {
+  --contact-icon-size: 22px;
+  --contact-glyph-size: 21px;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.footer {
+  display: flex;
+  gap: 4px;
+  align-items: stretch;
+  flex: none;
+  padding: 10px var(--side) calc(12px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid #e6eee9;
+}
+.footer button { color: #0a664e; background: transparent; padding-inline: 3px; font-size: var(--phone-caption); }
+.footer button:disabled { color: #83978e; cursor: default; }
+.footer button svg { width: 19px; height: 19px; flex: none; }
+.footer button:first-child svg { transform: rotate(180deg); }
+.footer a { flex: 1; color: #0a4335; background: #ffda82; }
+.sheet :is(button:enabled, a):active { filter: brightness(.92); }
+@media (max-width: 385px) {
+  .footer button { gap: 3px; }
+  .contacts a:nth-last-child(3), .contacts a:nth-last-child(3) ~ a { flex: 1 1 28%; flex-direction: column; gap: 4px; padding-inline: 2px; font-size: var(--phone-caption); }
+}
+@media (max-height: 480px) {
+  .bar { padding-block: 4px; }
+  .contacts { padding-block: 4px; }
+  .contacts a, .footer a, .footer button { min-height: 44px; padding-block: 3px; }
+  .footer { padding-top: 5px; padding-bottom: max(5px, env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sheet[open] { animation: rise .21s cubic-bezier(.17,.77,.34,1); }
+  .content { animation: reveal .19s ease-out; }
+  @keyframes reveal { from { opacity: .65; } }
+  @keyframes rise { from { transform: translateY(55px); opacity: 0; } }
+}
