@@ -7,7 +7,15 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: Alexandria;
+  src: url('@fontsource-variable/alexandria/files/alexandria-arabic-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 .phone-text,
+.smart-compass__phone-search,
 .need-icon,
 .smart-compass__shortcuts-heading,
 .smart-compass__filters,
@@ -177,7 +185,7 @@
   .mobile-nav .mobile-nav__item .mobile-nav__icon { width: 48px; height: 29px; border-radius: 16px; }
   .mobile-nav .mobile-nav__item .mobile-nav__icon svg { width: 23px; height: 23px; }
   .mobile-nav .mobile-nav__item.is-active .mobile-nav__icon svg { stroke-width: 2.2; }
-  .mobile-nav .mobile-nav__item.is-active .mobile-nav__icon { background: #e1f4eb; color: var(--phone-green); }
+  .mobile-nav .mobile-nav__item.is-active .mobile-nav__icon { --nav-accent: #7fd7b4; background: #e1f4eb; color: var(--phone-green); }
   .mobile-nav .mobile-nav__active-dot { display: none; }
   .mobile-nav .mobile-nav__item--sand .mobile-nav__sand-avatar {
     width: 48px;
@@ -295,57 +303,162 @@
   .smart-compass .smart-compass__recent strong { font-size: var(--phone-label); line-height: 1.6; font-weight: 600; }
   .smart-compass .smart-compass__recent summary { min-height: 44px; color: #446452; font-size: var(--phone-caption); }
 
-  .smart-compass--hero .smart-compass__shortcuts { margin-top: 6px; }
-  .smart-compass__shortcuts-heading { display: flex; margin-top: 13px; align-items: center; justify-content: space-between; gap: 8px; }
-  .smart-compass__shortcuts-heading h2 { margin: 0; font-size: var(--phone-heading); font-weight: 680; line-height: 1.5; color: var(--phone-ink); }
+  /* Keep paragraph text in Noto. Alexandria is reserved for the home screen's short labels. */
+  body:has(.home-redesign) {
+    --home-type: Alexandria, "Noto Sans Arabic", Tahoma, Arial, sans-serif;
+    --home-caption: .875rem;
+    --home-label: .96875rem;
+    --home-title: 1.1875rem;
+  }
+  body:has(.home-redesign) :is(.site-header .brand__copy strong, .mobile-nav__label),
+  .home-redesign :is(h1,h2,h3,h4,.eyebrow,.text-link,.us-section-nav a,.us-hero__stats b),
+  .home-redesign .smart-compass--hero,
+  .home-redesign .smart-compass--hero :is(button,input,select,label) { font-family: var(--home-type); }
+  body:has(.home-redesign) .site-header .brand__copy strong {
+    font-size: clamp(.9375rem, .62rem + 1.85vw, 1.125rem);
+    font-weight: 650;
+    line-height: 1.45;
+    text-wrap: balance;
+  }
+  body:has(.home-redesign) .site-header .global-search__trigger > span { display: none; }
+  body:has(.home-redesign) .site-header :is(.us-menu__routes a, .phone-text, .us-menu__intro strong) { font-family: var(--home-type); }
+  body:has(.home-redesign) .site-header .us-menu__routes a { font-weight: 510; }
+  body:has(.home-redesign) .site-header .phone-text span { font-size: .9375rem; }
+  body:has(.home-redesign) .site-header .phone-text label:first-child span { font-size: .84rem; }
+  body:has(.home-redesign) .site-header .phone-text label:last-child span { font-size: 1.0625rem; }
+  body:has(.home-redesign) .site-header .header-actions :is(.global-search__trigger, .notification-bell, .account-trigger) {
+    background: radial-gradient(circle, #ffffff10 57%, transparent 59%);
+  }
+  body:has(.home-redesign) .site-header .account-trigger:not(.is-signed-in) .account-trigger__icon { background: none; }
+  body:has(.home-redesign) .site-header .header-actions :is(.global-search__trigger, .notification-bell, .account-trigger__icon) svg {
+    width: 22px;
+    height: 22px;
+  }
+  body:has(.home-redesign) .mobile-nav__label { line-height: 1.45; font-weight: 460; font-size: .84375rem; }
+  body:has(.home-redesign) .is-active .mobile-nav__label { font-weight: 630; }
+  .smart-compass.smart-compass--hero .smart-compass__form {
+    --search-button: 5.15rem;
+    padding: 9px 9px 7px;
+    border-radius: 22px;
+    box-shadow: 0 8px 23px #04362c12, 0 2px 4px #04362c08, inset 0 0 0 1px #19462e12;
+  }
+  .smart-compass--hero .smart-compass__query { padding-inline-start: 13px; }
+  .smart-compass--hero .smart-compass__query input,
+  .smart-compass--hero .smart-compass__query input::placeholder {
+    font-size: max(16px, 1.0625rem);
+    font-weight: 440;
+    line-height: 1.65;
+    color: #3e6058;
+  }
+  .smart-compass--hero .smart-compass__query input { color: #123830; font-weight: 530; }
+  .smart-compass--hero .smart-compass__search-icon,
+  .smart-compass--hero .smart-compass__submit :is(span:first-child, b) { display: none; }
+  .smart-compass--hero .smart-compass__submit { background: #076a53; border-radius: 15px; }
+  .smart-compass--hero .smart-compass__submit .smart-compass__phone-search {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-weight: 570;
+    font-size: var(--home-label);
+  }
+  .smart-compass--hero .smart-compass__village,
+  .smart-compass--hero .smart-compass__filters { font-size: var(--home-caption); font-weight: 475; }
+  .smart-compass--hero .smart-compass__filters > svg:first-child,
+  .smart-compass--hero .smart-compass__village > span:first-child svg { width: 20px; height: 20px; flex: none; stroke-width: 2; }
+  .smart-compass--hero .smart-compass__suggestions {
+    display: flex;
+    flex-direction: column;
+    max-height: min(385px, 50dvh, var(--results-room, 100dvh));
+    background: #fff;
+    border-radius: 19px;
+    border-color: #d9e7e0;
+    box-shadow: 0 16px 38px #083e3724;
+  }
+  .smart-compass--hero .smart-compass__suggestions [role=listbox] { overflow-y: auto; overscroll-behavior: contain; }
+  .smart-compass--hero .smart-compass__suggestions [role=option] {
+    grid-template-columns: 38px minmax(0, 1fr);
+    padding: 10px 6px;
+    gap: 10px;
+    border-block-start: 1px solid #edf2ee;
+  }
+  .smart-compass--hero .smart-compass__suggestions strong { color: var(--phone-ink); font-weight: 565; }
+  .smart-compass--hero .smart-compass__suggestions small { font-family: "Noto Sans Arabic", Tahoma, Arial, sans-serif; }
+  .smart-compass--hero .smart-compass__suggestions > a {
+    flex: none;
+    display: block;
+    text-align: center;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+    border-radius: 13px;
+    font-weight: 530;
+  }
+  .smart-compass--hero .smart-compass__result-icon,
+  .smart-compass--hero .smart-compass__result-icon .need-icon { width: 38px; height: 38px; border-radius: 12px; }
+  .smart-compass--hero .smart-compass__result-icon .need-icon + span { display: none; }
+  .smart-compass--hero .smart-compass__shortcuts { margin-top: 7px; }
+  .smart-compass__shortcuts-heading { display: flex; margin-top: 12px; align-items: center; justify-content: space-between; gap: 8px; }
+  .smart-compass__shortcuts-heading h2 {
+    margin: 0;
+    font-size: var(--home-title);
+    font-weight: 660;
+    line-height: 1.55;
+    color: var(--phone-ink);
+  }
   .smart-compass__shortcuts-heading a {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
     min-height: 44px;
-    font-size: var(--phone-label);
-    font-weight: 600;
-    color: var(--phone-green);
+    font-size: var(--home-caption);
+    font-weight: 560;
+    color: #05694e;
   }
-  .smart-compass__shortcuts-heading a svg { width: 17px; height: 17px; }
+  .smart-compass__shortcuts-heading a svg { width: 18px; height: 18px; flex: none; }
   .smart-compass--hero .smart-compass__shortcuts > div {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px 6px;
+    gap: 14px 5px;
     padding: 0;
     overflow: visible;
   }
   .smart-compass--hero .smart-compass__shortcuts a {
+    position: relative;
     display: grid;
     justify-items: center;
-    gap: 4px;
+    align-content: start;
+    gap: 6px;
     min-width: 0;
     padding: 0;
-    background: transparent;
-    color: #193d34;
     border: 0;
-    font-size: var(--phone-copy);
-    font-weight: 540;
-    line-height: 1.45;
+    background: transparent;
+    color: #183d35;
+    font-size: var(--home-label);
+    font-weight: 535;
+    line-height: 1.5;
   }
   .need-icon {
+    --symbol-fill: #38c7a9;
+    --tile: #dbf6ec;
     display: grid;
     place-items: center;
-    width: clamp(54px,15.7vw,75px);
-    box-shadow: inset 0 -2px 4px #103f3107;
+    width: clamp(56px, 15.65vw, 74px);
+    flex: none;
     aspect-ratio: 1;
     border-radius: 34%;
-    color: #08795e;
-    background: #ddf5e9;
+    color: #066254;
+    background: linear-gradient(#ffffff4a, transparent 75%), var(--tile);
+    box-shadow: inset 0 -2px 0 #0b493708, inset 0 0 0 1px #0b493706;
   }
-  .need-icon svg { width: 78%; height: 78%; }
-  .need-icon[data-need=pharmacy] { color: #d4495b; background: #ffeaec; }
-  .need-icon[data-need=school] { color: #7752af; background: #efeafb; }
-  .need-icon[data-need=electrician] { color: #bf7008; background: #fff1d3; }
-  .need-icon[data-need=plumber] { color: #2570c3; background: #e5f1ff; }
-  .need-icon[data-need=transport] { color: #137b93; background: #dcf4f7; }
-  .need-icon[data-need=restaurant] { color: #cd5726; background: #ffeadd; }
-  .need-icon[data-need=lawyer] { color: #7c5939; background: #f3ecdf; }
+  .need-icon svg { width: 66%; height: 66%; }
+  .need-icon:is([data-symbol=pharmacy],[data-symbol=emergency]) { color: #b52c50; --symbol-fill: #ff7187; --tile: #ffe6ed; }
+  .need-icon:is([data-symbol=school],[data-symbol=gathering]) { color: #5839a4; --symbol-fill: #aa8bf6; --tile: #eee8ff; }
+  .need-icon:is([data-symbol=electrician],[data-symbol=contract]) { color: #9b5204; --symbol-fill: #ffd14f; --tile: #fff0c9; }
+  .need-icon:is([data-symbol=plumber],[data-symbol=government]) { color: #235ca7; --symbol-fill: #73bdff; --tile: #e1efff; }
+  .need-icon:is([data-symbol=transport],[data-symbol=worship]) { color: #066275; --symbol-fill: #52cada; --tile: #d8f3fa; }
+  .need-icon:is([data-symbol=restaurant],[data-symbol=shop]) { color: #b4491d; --symbol-fill: #ff9a54; --tile: #ffe8da; }
+  .need-icon:is([data-symbol=lawyer],[data-symbol=tools]) { color: #74452d; --symbol-fill: #e9ab60; --tile: #f6ebde; }
 }
 
 @media (max-width: 374px) {
@@ -353,11 +466,22 @@
   .smart-compass .smart-compass__village,
   .smart-compass .smart-compass__filters { font-size: var(--phone-caption); gap: 4px; }
   .smart-compass .smart-compass__ways { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .smart-compass--hero .smart-compass__shortcuts a { font-size: var(--phone-label); }
+  .smart-compass--hero .smart-compass__shortcuts a { font-size: .9rem; }
+  .smart-compass--hero .smart-compass__shortcuts > div { gap: 13px 2px; }
+  .smart-compass--hero .smart-compass__village, .smart-compass--hero .smart-compass__filters { gap: 3px; }
+  body:has(.home-redesign) .mobile-nav__label { font-size: .8125rem; }
   .site-header .us-menu__intro span { display: none; }
 }
 
+@media (max-height: 520px) and (max-width: 760px) {
+  .smart-compass--hero .smart-compass__suggestions { max-height: min(215px, 58dvh, var(--results-room, 100dvh)); }
+  .smart-compass--hero .smart-compass__suggestions-status { padding-block: 2px; }
+}
+
 @media (max-width: 359px) {
+  .smart-compass--hero .smart-compass__shortcuts a { font-size: .8625rem; }
+  /* Leave room for the full label and the dropdown indicator at large text sizes. */
+  html[data-phone-text="large"] .smart-compass--hero :is(.smart-compass__village > span:first-child, .smart-compass__filters > svg:first-child) { display: none; }
   .smart-compass .smart-compass__form { --search-button: 5rem; }
   .smart-compass .smart-compass__submit b { display: none; }
   .smart-compass .smart-compass__query:has(.smart-compass__clear) .smart-compass__search-icon { display: none; }

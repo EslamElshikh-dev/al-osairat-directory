@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { DirectoryCategory } from '@/lib/types';
 
 export const quickNeeds = [
   ['doctor', 'دكتور'], ['pharmacy', 'صيدلية'], ['school', 'مدرسة'], ['electrician', 'كهربائي'],
@@ -7,94 +8,115 @@ export const quickNeeds = [
 
 type Need = typeof quickNeeds[number][0];
 
-// Solid silhouettes and a single light source keep the eight symbols legible at small sizes.
-const shapes = {
+// One set of drawings for shortcuts, the section picker and the full home index.
+const accent = 'var(--symbol-fill)';
+const drawings = {
   doctor: <>
-    <path d="M24 36v6a12 12 0 0 0 24 0V31" stroke="#04564f" strokeWidth="5"/>
-    <path d="M15 12Q5 9 10 25q4 12 14 12t14-12q5-16-5-13" stroke="#35786f" strokeWidth="4"/>
-    <path d="M10 24q4 13 14 13t14-13" stroke="#09a888" strokeWidth="7"/>
-    <path d="M12 23q4 11 12 11t12-11" stroke="#59dcbd" strokeWidth="2.5"/>
-    <path d="M15 10v5m17-5v5" stroke="#004940" strokeWidth="6"/>
-    <circle cx="48" cy="27" r="10" fill="#0a776c"/>
-    <circle cx="48" cy="25" r="8.5" fill="#f7fffe" stroke="#20b396" strokeWidth="2"/>
-    <circle cx="48" cy="25" r="4.5" fill="#087a71"/>
+    <path d="M17 27v4.5a10.5 10.5 0 0 0 21 0v-3" strokeWidth="3.5" />
+    <path d="M11 7H9a4 4 0 0 0-4 4l1 6a11 11 0 0 0 22 0l1-6a4 4 0 0 0-4-4h-2" />
+    <path d="M6 16a11 11 0 1 0 22 0" stroke={accent} strokeWidth="5" />
+    <path d="M11 5v5m12-5v5" strokeWidth="4" />
+    <circle cx="38" cy="22" r="6.6" fill="white" /><circle cx="38" cy="22" r="3.1" fill={accent} stroke="none" />
   </>,
   pharmacy: <>
-    <path d="M22 21v-7q0-4 4-4h12q4 0 4 4v7" stroke="#9e3049" strokeWidth="5"/>
-    <rect x="6" y="19" width="52" height="36" rx="9" fill="#b92c51"/>
-    <rect x="6" y="16" width="52" height="35" rx="9" fill="#ff5569"/>
-    <path d="M6 30v-5q0-9 9-9h34q9 0 9 9v5Z" fill="#ff8190"/>
-    <path d="M13 21h21" stroke="#ffb0b8" strokeWidth="2.5"/>
-    <path d="M32 26v17m-8.5-8.5h17" stroke="white" strokeWidth="7"/>
-    <path d="M12 32v4m40-4v4" stroke="#b32a4e" strokeWidth="3.5"/>
+    <path d="M16 14v-4a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v4" />
+    <rect x="4" y="13" width="40" height="28" rx="7" fill={accent} />
+    <path d="M9 21v-1a2 2 0 0 1 2-2h4" stroke="white" strokeWidth="2.4" />
+    <path d="M24 20v14m-7-7h14" stroke="white" strokeWidth="5.5" />
+    <path d="M5 30h4m30 0h4" />
   </>,
   school: <>
-    <path fill="#442786" d="M13 26v16q18 14 38 0V26Z"/>
-    <path fill="#7145ca" d="M13 24v16q9 7 18 7V30Z"/>
-    <path d="m4 25 28-12 28 12v4L32 41 4 29z" fill="#402878"/>
-    <path d="M3 24 32 11l29 13-29 13Z" fill="#9267ec"/>
-    <path d="M3 24h58L32 37Z" fill="#7d52d8"/>
-    <path d="m32 24 22 6v12" stroke="#ffcc4d" strokeWidth="3"/>
-    <ellipse cx="32" cy="23.5" rx="5" ry="3" fill="#4a2b8a"/>
-    <path d="M54 39q4 0 4 12h-8q0-12 4-12Z" fill="#f8a826"/>
-    <path d="m53 44-1 5" stroke="#ffe688" strokeWidth="2"/>
+    <path d="M11 21v12q13 11 26 0V21" fill={accent} />
+    <path d="m3 18 21-11 21 11-21 11Z" fill="white" />
+    <path d="m10 18 14-7 14 7-14 7Z" fill={accent} stroke="none" />
+    <path d="m24 18 18 7v10" /><path d="M42 34v5" strokeWidth="4.6" />
   </>,
   electrician: <>
-    <path d="M32 7V3M15 13l-4-4m38 4 4-4M9 27H4m51 0h5M13 40l-4 3m42-3 4 3" stroke="#ee8b07" strokeWidth="3.5"/>
-    <rect x="24" y="42" width="16" height="15" rx="6" fill="#3a5361"/>
-    <path d="M24 51h16" stroke="#92acb4" strokeWidth="3"/>
-    <path d="M23 46c0-9-9-11-9-20a18 18 0 0 1 36 0c0 10-9 12-9 20" fill="#ffab13"/>
-    <circle cx="32" cy="25" r="16" fill="#ffcf37"/>
-    <path d="M20 24q1-8 10-10" stroke="#fff2ac" strokeWidth="3.5"/>
-    <path d="m35 15-11 14h7l-2 11 12-15h-8Z" fill="#bd5409"/>
+    <path d="M19 34c0-6-8-8-8-16a13 13 0 1 1 26 0c0 8-8 10-8 16Z" fill={accent} />
+    <path d="M25 12l-6 9h9l-5 8" strokeWidth="3.2" />
+    <path d="M19 38h10m-8 4h6M3 19h3m36 0h3M6 6l3 3m30 0 3-3" />
   </>,
   plumber: <>
-    <rect x="5" y="21" width="9" height="24" rx="3" fill="#3364b5"/>
-    <path d="M30 25V13m-9 0h18" stroke="#3463a3" strokeWidth="5"/>
-    <path d="M14 26h29q13 0 13 13v4H44v-2q0-4-4-4H14Z" fill="#2386de"/>
-    <path d="M14 27h30q10 0 10 12" stroke="#71c7ff" strokeWidth="4"/>
-    <circle cx="30" cy="31" r="10" fill="#2265bf"/>
-    <circle cx="30" cy="30" r="6.6" fill="#ddf6ff"/>
-    <path d="M30 27v6m-3-3h6" stroke="#2189d4" strokeWidth="3"/>
-    <path d="M6 23v17" stroke="#78c4ff" strokeWidth="3"/>
-    <path d="M50 45q-10 13 0 13t0-13" fill="#0ba3dd"/>
-    <path d="M48 53v1" stroke="white" strokeWidth="2"/>
+    <path d="M23 19V9m-8 0h16" strokeWidth="3.5" />
+    <path d="M9 18h8q6-5 12 0h3q10 0 10 10v2h-9v-1q0-3-4-3-6 5-12 0H9Z" fill={accent} />
+    <rect x="4" y="13" width="6" height="18" rx="2" fill="white" />
+    <path d="M38 34q-8 9 0 9t0-9Z" strokeWidth="2" fill={accent} />
+    <path d="M21 22h4" stroke="white" />
   </>,
   transport: <>
-    <path d="M16 47v7m32-7v7" stroke="#173e4c" strokeWidth="8"/>
-    <path d="M7 23v8m50-8v8" stroke="#177885" strokeWidth="5"/>
-    <rect x="10" y="7" width="44" height="44" rx="9" fill="#057483"/>
-    <rect x="10" y="6" width="44" height="40" rx="9" fill="#18b8c3"/>
-    <path d="M15 21q0-4 4-4h26q4 0 4 4v11H15Z" fill="#164a62"/>
-    <path d="M17 19h16L20 31h-3zm21 0h6L31 31h-6Z" fill="#5a9baa"/>
-    <path d="M24 12h16" stroke="#ffdf7f" strokeWidth="4"/>
-    <path d="M17 39h4m22 0h4" stroke="#fbfaf4" strokeWidth="5"/>
-    <path d="M29 43h6" stroke="#066575" strokeWidth="3"/>
+    <rect x="8" y="5" width="32" height="34" rx="7" fill={accent} />
+    <rect x="13" y="13" width="22" height="12" rx="2.5" fill="white" />
+    <path d="m22 16-5 6m11-6-5 6" stroke={accent} strokeWidth="2" />
+    <path d="M20 9h8m-14 23h3m14 0h3M4 17v6m40-6v6" />
+    <path d="M14 40v2m20-2v2" strokeWidth="5" />
   </>,
   restaurant: <>
-    <path d="M18 16q-6-4 0-10m27 10q-5-4 1-10" stroke="#f39749" strokeWidth="3"/>
-    <rect x="28" y="10" width="8" height="11" rx="4" fill="#ad4620"/>
-    <path d="M9 42a23 23 0 0 1 46 0Z" fill="#f37229"/>
-    <path d="M11 38q6-18 22-18t18 18Z" fill="#ff994b"/>
-    <path d="M17 34q2-7 10-9" stroke="#ffe6b6" strokeWidth="4"/>
-    <path d="M4 43h56l-6 8H10z" fill="#ae4525"/>
-    <path d="M6 44h52" stroke="#feaf41" strokeWidth="4"/>
+    <path d="M7 31a17 17 0 0 1 34 0Z" fill={accent} />
+    <path d="M14 25q2-5 7-6" stroke="white" strokeWidth="3" />
+    <path d="M24 14V9m-2 0h4M5 36h38l-5 5H10Z" fill="white" />
+    <path d="M11 14c3-4-2-4 1-8m25 8c3-4-2-4 1-8" strokeWidth="2.2" />
   </>,
   lawyer: <>
-    <path d="M32 10v39M23 48h18m-24 6h30" stroke="#774628" strokeWidth="5"/>
-    <path d="M4 34 13 15l9 19m20 0 9-19 9 19" stroke="#986038" strokeWidth="2.8"/>
-    <path d="M10 15h44" stroke="#d79031" strokeWidth="5"/>
-    <circle cx="32" cy="15" r="6" fill="#a86328"/><circle cx="32" cy="14" r="3" fill="#ffe389"/>
-    <path d="M2 33h22a11 10 0 0 1-22 0zm38 0h22a11 10 0 0 1-22 0Z" fill="#c17b33"/>
-    <path d="M3 33h20l-4 5H7zm38 0h20l-4 5H45Z" fill="#ffc75b"/>
+    <path d="M24 7v32M7 13h34M15 41h18m-14-4h10" />
+    <circle cx="24" cy="13" r="3.5" fill={accent} />
+    <path d="m4 28 7-15 7 15m12 0 7-15 7 15" strokeWidth="2.3" />
+    <path d="M3 28h16a8 7 0 1 1-16 0Zm26 0h16a8 7 0 1 1-16 0Z" fill={accent} />
   </>,
-} satisfies Record<Need, ReactNode>;
+  shop: <>
+    <path d="M8 20v21h32V20" fill="white" />
+    <path d="M5 17 9 7h30l4 10v1a6 6 0 0 1-12 0 7 7 0 0 1-14 0 6 6 0 0 1-12 0Z" fill={accent} />
+    <path d="m17 18 2-11m12 11L29 7M15 41V30h9v11m6-10h4" />
+  </>,
+  tools: <>
+    <path d="M42 6c0 8-4 10-9 7s-4-6-2-9a12 12 0 0 0-11 16L6 34a5 5 0 0 0 7 7l14-14c11 3 18-6 15-21Z" fill={accent} />
+    <path d="m11 36 1-1m-5-25 5 5m-5-5 3-3 5 5m15 22 7 7 5-5-7-7" />
+  </>,
+  contract: <>
+    <rect x="7" y="5" width="29" height="37" rx="5" fill="white" />
+    <path d="M14 14h14m-14 7h7m-7 14h4" />
+    <path d="m24 31 14-14 5 5-14 14-7 2Z" fill={accent} />
+  </>,
+  government: <>
+    <path d="M4 17 24 5l20 12v2H4Z" fill={accent} />
+    <path d="M10 23v12m9-12v12m10-12v12m9-12v12M7 36h34M4 42h40M24 13v.1" />
+  </>,
+  gathering: <>
+    <circle cx="24" cy="15" r="7" fill={accent} />
+    <path d="M12 40v-3a12 12 0 1 1 24 0v3Z" fill={accent} />
+    <path d="M11 12a5 5 0 0 0 0 10m26-10a5 5 0 0 1 0 10M10 27q-7 0-7 10h4m31-10q7 0 7 10h-4" />
+  </>,
+  worship: <>
+    <path d="M7 40V21L24 8l17 13v19Z" fill={accent} />
+    <path d="M4 42h40M18 40V30q0-5 6-8 6 3 6 8v10" fill="white" />
+    <path d="M4 18 24 3l20 15" />
+  </>,
+  emergency: <>
+    <path d="M10 33v-6a14 14 0 0 1 28 0v6" fill={accent} />
+    <path d="M17 26q0-4 4-6" stroke="white" />
+    <rect x="5" y="33" width="38" height="8" rx="3" fill="white" />
+    <path d="M24 8V4M9 13 6 10m33 3 3-3" />
+  </>,
+} satisfies Record<string, ReactNode>;
 
-export function NeedIcon({ kind }: { kind: Need }) {
-  return <span className="need-icon" data-need={kind} aria-hidden="true">
-    <svg viewBox="0 0 64 64" width="44" height="44" fill="none"
+const categorySymbols = {
+  doctors: 'doctor', pharmacies: 'pharmacy', shops: 'shop', education: 'school', crafts: 'tools',
+  restaurants: 'restaurant', lawyers: 'lawyer', clerics: 'contract', government: 'government',
+  community: 'gathering', worship: 'worship', transport: 'transport', emergency: 'emergency',
+} satisfies Record<DirectoryCategory, keyof typeof drawings>;
+
+function SymbolTile({ symbol, need }: { symbol: keyof typeof drawings; need?: Need }) {
+  return <span className="need-icon" data-symbol={symbol} data-need={need} aria-hidden="true">
+    <svg viewBox="0 0 48 48" width="40" height="40" fill="none" stroke="currentColor" strokeWidth="2.8"
       strokeLinecap="round" strokeLinejoin="round" focusable="false">
-      {shapes[kind]}
+      {drawings[symbol]}
     </svg>
   </span>;
+}
+
+export function NeedIcon({ kind }: { kind: Need }) {
+  return <SymbolTile symbol={kind} need={kind} />;
+}
+
+export function SectionIcon({ category }: { category: DirectoryCategory }) {
+  return <SymbolTile symbol={categorySymbols[category]} />;
 }

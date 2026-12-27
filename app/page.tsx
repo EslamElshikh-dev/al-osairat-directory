@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { categories, directoryStats, villages } from '@/lib/data';
 import { ListingCard } from '@/components/listing-card';
 import { BlogCard } from '@/components/blog-card';
+import { SectionIcon } from '@/components/need-icon';
 import { CategoryVisual } from '@/components/category-visual';
 import { BrandMark } from '@/components/brand-mark';
 import { ActionIcon } from '@/components/action-icon';
@@ -140,11 +141,11 @@ export default async function HomePage() {
         <div className="section-heading section-heading--editorial">
           <div>
             <span className="eyebrow eyebrow--dark">أقسام الموسوعة</span>
-            <h2>خدمات العسيرات حسب القسم</h2>
+            <h2>خدمات العسيرات<span className={styles.extraTitle}> حسب القسم</span></h2>
             <p>صحتك، بيتك، وشغلك. كل قسم يفتح لك بابًا للخدمات المنشورة في بلدك وقراها.</p>
             <small className={styles.serviceNote}>صور الأقسام تعبيرية للتوضيح.</small>
           </div>
-          <Link prefetch={false} href="/directory" className="text-link text-link--arrow">عرض الدليل بالكامل <b aria-hidden="true">←</b></Link>
+          <Link prefetch={false} href="/directory" className="text-link text-link--arrow"><span>عرض الدليل<span className={styles.extraTitle}> بالكامل</span></span> <b aria-hidden="true">←</b></Link>
         </div>
         <div className="category-grid category-grid--editorial">
           {categories.map((category, index) => {
@@ -154,6 +155,7 @@ export default async function HomePage() {
               : imageForCategory(category.id);
             return (
               <Link prefetch={false} key={category.id} href={`/directory/${category.id}`} className={`us-category-card us-category-card--${category.id}${category.id === 'doctors' || category.id === 'pharmacies' ? ' us-category-card--spotlight' : ''}`}>
+                <SectionIcon category={category.id} />
                 <div className="us-category-card__media">
                   <Image
                     src={categoryImage.src}
@@ -242,6 +244,7 @@ export default async function HomePage() {
       <section className="section shell home-emergency-section">
         <div className="emergency-strip emergency-strip--editorial">
           <CategoryVisual category="emergency" size="lg" className="emergency-strip__visual" />
+          <SectionIcon category="emergency" />
           <div>
             <span className="eyebrow eyebrow--light">اتصال سريع</span>
             <h2>أرقام الطوارئ والخدمات المهمة</h2>
@@ -249,7 +252,7 @@ export default async function HomePage() {
           </div>
           <div className="emergency-strip__numbers">
             {emergency.map((item) => (
-              <a key={item.id} href={`tel:${item.phone}`}><span>{item.title}</span><strong>{item.phone}</strong></a>
+              <a key={item.id} href={`tel:${item.phone}`}><span>{item.title}</span><strong>{item.phone}</strong><ActionIcon name="call" className={styles.callIcon} /></a>
             ))}
           </div>
           <Link prefetch={false} href="/emergency" className="button button--light">كل الأرقام المهمة</Link>
