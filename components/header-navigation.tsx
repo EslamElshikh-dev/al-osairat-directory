@@ -14,11 +14,42 @@ const moreRoutes = [['/members', 'أهل الدليل'], ['/emergency', 'أرق�
 
 const textSizeKey = 'usayrat:phone-text-size';
 const textSizes = [['small', 'صغير'], ['normal', 'عادي'], ['large', 'كبير']] as const;
+const fontKey = 'usayrat:phone-font';
+const fonts = [['cairo', 'كايرو'], ['noto', 'نوتو']] as const;
+
+function ReadingOption({ name, label, options, value, storageKey }: {
+  name: string;
+  label: string;
+  options: ReadonlyArray<readonly [string, string]>;
+  value: string;
+  storageKey: string;
+}) {
+  return <div className="phone-text" role="radiogroup" aria-labelledby={`${name}-label`}>
+    <strong id={`${name}-label`}>{label}</strong>
+    <div>
+      {options.map(([id, title]) => (
+        <label key={id}>
+          <input type="radio" name={name} value={id} checked={value === id}
+            onChange={() => setLocalStorageValue(storageKey, id)} />
+          <span>{title}</span>
+        </label>
+      ))}
+    </div>
+  </div>;
+}
 
 export function HeaderNavigation() {
   const pathname = usePathname();
   const stored = useLocalStorageValue(textSizeKey);
   const size = stored === 'small' || stored === 'large' ? stored : 'normal';
+  const font = useLocalStorageValue(fontKey) === 'noto' ? 'noto' : 'cairo';
+
+  useEffect(() => {
+    if (font !== 'noto') return;
+    const root = document.documentElement;
+    root.dataset.phoneFont = font;
+    return () => { delete root.dataset.phoneFont; };
+  }, [font]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -27,10 +58,14 @@ export function HeaderNavigation() {
     return () => { delete root.dataset.phoneText; };
   }, [size]);
 
-  return <NavigationMenu key={pathname} pathname={pathname} size={size} />;
+  return <NavigationMenu key={pathname} pathname={pathname} size={size} font={font} />;
 }
 
-function NavigationMenu({ pathname, size }: { pathname: string; size: typeof textSizes[number][0] }) {
+function NavigationMenu({ pathname, size, font }: {
+  pathname: string;
+  size: typeof textSizes[number][0];
+  font: typeof fonts[number][0];
+}) {
   const [openedAt, setOpenedAt] = useState<string | null>(null);
   const open = openedAt === pathname;
   const root = useRef<HTMLDivElement>(null);
@@ -59,18 +94,8 @@ function NavigationMenu({ pathname, size }: { pathname: string; size: typeof tex
     </button>
     {open && <nav id="us-site-menu" className="us-menu" aria-label="كل أقسام دليل العسيرات">
       <div className="us-menu__intro"><strong>تروح فين؟</strong><span>العسيرات كلها بين إيديك</span></div>
-      <div className="phone-text" role="radiogroup" aria-labelledby="phone-text-label">
-        <strong id="phone-text-label">حجم الخط</strong>
-        <div>
-          {textSizes.map(([value, label]) => (
-            <label key={value}>
-              <input type="radio" name="phone-text" value={value} checked={size === value}
-                onChange={() => setLocalStorageValue(textSizeKey, value)} />
-              <span>{label}</span>
-            </label>
-          ))}
-        </div>
-      </div>
+      <ReadingOption name="phone-text" label="حجم الخط" options={textSizes} value={size} storageKey={textSizeKey} />
+      <ReadingOption name="phone-font" label="شكل الخط" options={fonts} value={font} storageKey={fontKey} />
       <div className="us-menu__routes">{[...routes, ...moreRoutes].map(([href, title]) => <Link key={href} href={href} prefetch={false} aria-current={active(href) ? 'page' : undefined} onClick={() => setOpenedAt(null)}>{title}</Link>)}</div>
     </nav>}
   </div>;

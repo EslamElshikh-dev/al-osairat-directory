@@ -43,17 +43,25 @@
     cursor: pointer;
   }
   .hero button {
-    background: #f6f9f7;
-    border-color: #e1ebe6;
+    min-height: 44px;
+    background: transparent;
+    border: 0;
     color: #245348;
     font-weight: 510;
     min-width: 0;
     padding: 6px 8px;
   }
   .hero button svg { flex: none; color: #09694f; }
-  .hero .copy { flex: 1 1 0; gap: 5px; }
-  .hero .copy bdi { font-family: Arial, sans-serif; font-size: max(1.0625rem, 17px); line-height: 1.5; color: #113d32; }
-  .hero .copy + .share { flex: 0 0 46px; }
+  .hero .copy { flex: 1 1 0; gap: 6px; justify-content: flex-start; padding-inline-start: 12px; }
+  .hero .copy bdi { font-family: Arial, sans-serif; font-size: 1rem; font-weight: 500; line-height: 1.5; color: #113d32; }
+  .hero .copy + .share { flex: 0 0 44px; position: relative; }
+  .hero .copy + .share::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: -2px;
+    height: 18px;
+    border-inline-start: 1px solid #dce7e1;
+  }
   .hero .copy + .share span { display: none; }
   .hero [role=status] { order: 1; color: #0b6049; }
   .tools button:active, .hero button:active { filter: brightness(.9); }
