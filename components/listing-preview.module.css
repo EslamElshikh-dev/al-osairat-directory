@@ -148,3 +148,11 @@
   @keyframes reveal { from { opacity: .65; } }
   @keyframes rise { from { transform: translateY(55px); opacity: 0; } }
 }
+
+@media (max-width: 760px) {
+  .sheet :is(.bar,.identity,.footer,.contacts,.line strong,.footer a,.footer button) { font-family: var(--phone-type); }
+  .sheet .identity h2 { font: 635 1.1875rem/1.55 var(--phone-type); text-wrap: pretty; }
+  .sheet .identity { font-size: .9375rem; font-weight: 500; }
+  .sheet .contacts a { font-size: .9375rem; font-weight: 550; }
+  .sheet .footer :is(button,a) { font-size: .9375rem; font-weight: 550; }
+}

@@ -164,7 +164,7 @@ export default async function HomePage() {
                     sizes={category.id === 'doctors' || category.id === 'pharmacies' ? '(max-width: 360px) 80px, (max-width: 760px) 96px, (max-width: 1000px) 38vw, 240px' : '(max-width: 760px) 48px, 80px'}
                   />
                   <span className="us-category-card__media-shade" aria-hidden="true" />
-                  <CategoryVisual category={category.id} size="md" />
+                  <CategoryVisual desktopOnly category={category.id} size="md" />
                   <span className="directory-media__label">صورة تعبيرية</span>
                 </div>
                 <span className="us-category-card__number"><b>{count.toLocaleString('ar-EG')}</b><small>سجل</small></span>
@@ -243,7 +243,7 @@ export default async function HomePage() {
 
       <section className="section shell home-emergency-section">
         <div className="emergency-strip emergency-strip--editorial">
-          <CategoryVisual category="emergency" size="lg" className="emergency-strip__visual" />
+          <CategoryVisual desktopOnly category="emergency" size="lg" className="emergency-strip__visual" />
           <SectionIcon category="emergency" />
           <div>
             <span className="eyebrow eyebrow--light">اتصال سريع</span>

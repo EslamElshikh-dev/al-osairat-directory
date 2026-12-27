@@ -1,9 +1,11 @@
+import { SectionIcon } from './need-icon';
 import type { DirectoryCategory } from '@/lib/data';
 
 type CategoryVisualProps = {
   category: DirectoryCategory;
   size?: 'sm' | 'md' | 'lg';
   className?: string;
+  desktopOnly?: boolean;
 };
 
 function DoctorIcon() {
@@ -174,13 +176,14 @@ function IconForCategory({ category }: { category: DirectoryCategory }) {
   }
 }
 
-export function CategoryVisual({ category, size = 'md', className = '' }: CategoryVisualProps) {
+export function CategoryVisual({ category, size = 'md', className = '', desktopOnly = false }: CategoryVisualProps) {
   return (
     <span className={`category-visual category-visual--${category} category-visual--${size} ${className}`.trim()} aria-hidden="true">
       <span className="category-visual__halo" />
       <svg viewBox="0 0 64 64" role="img" focusable="false">
         <IconForCategory category={category} />
       </svg>
+      {!desktopOnly && <SectionIcon category={category} />}
     </span>
   );
 }

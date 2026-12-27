@@ -21,6 +21,7 @@ import { listingPreview } from '@/lib/listing-preview';
 import { siteConfig } from '@/lib/site';
 import { DirectoryResults } from './directory-results';
 import { BrandMark } from './brand-mark';
+import { ActionIcon } from './action-icon';
 import { CategoryVisual } from './category-visual';
 import { DirectorySearchTelemetry } from './directory-search-telemetry';
 import { StreamedAnchor } from './streamed-anchor';
@@ -210,6 +211,10 @@ export function DirectoryExplorer({
             className={`directory-category-chip is-all${!category ? ' is-active' : ''}`}
             aria-current={!category ? 'page' : undefined}
           >
+            <svg className="directory-category-chip__grid" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
+              <rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/>
+              <rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>
+            </svg>
             كل الأقسام
           </Link>
           {categories.map((item) => (
@@ -241,7 +246,7 @@ export function DirectoryExplorer({
         <StreamedAnchor id="reach-options" />
         <div className={reach.heading}>
           <strong>{hasActiveFilter ? [query, activeVillage?.name, category && categories.find(item => item.id === category)?.shortLabel].filter(Boolean).join(' · ') || 'طريقة التواصل' : 'عايز توصل إزاي؟'}</strong>
-          <Link prefetch={false} href={contribute}>أضف أو صحّح نشاط</Link>
+          <Link prefetch={false} href={contribute}><ActionIcon name="add" />أضف أو صحّح نشاط</Link>
         </div>
         <nav className={reach.choices} aria-label="طرق التواصل والموقع">
           {contactOptions.map(({ value, label }) => (

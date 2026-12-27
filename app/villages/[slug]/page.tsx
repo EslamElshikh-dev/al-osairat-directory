@@ -7,6 +7,7 @@ import { createDirectoryHref, queryDirectoryListings } from '@/lib/directory-que
 import { buildPageMetadata } from '@/lib/metadata';
 import { getPublicDirectoryListings } from '@/lib/public-directory';
 import { ListingCard } from '@/components/listing-card';
+import { SectionIcon } from '@/components/need-icon';
 import { CategoryVisual } from '@/components/category-visual';
 import { BrandMark } from '@/components/brand-mark';
 import { isVillageCategoryLandingEligible, isVillageHubIndexable, villageCategoryLandingPath } from '@/lib/programmatic-seo';
@@ -206,7 +207,7 @@ export default async function VillagePage({
                   <input
                     id={`village-search-${village.slug}`}
                     name="q"
-                    placeholder={`ابحث داخل ${village.name}: صيدلية، دكتور، مدرسة...`}
+                    placeholder={`ابحث في ${village.name}`}
                     inputMode="search"
                     autoComplete="off"
                   />
@@ -225,7 +226,7 @@ export default async function VillagePage({
                       ? villageCategoryLandingPath(village, category)
                       : `/directory/${category.id}?village=${encodeURIComponent(village.name)}`}
                   >
-                    {category.shortLabel}
+                    <SectionIcon category={category.id} />{category.shortLabel}
                   </Link>
                 ))}
               </nav>

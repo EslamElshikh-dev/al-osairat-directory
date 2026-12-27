@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ListingCard } from '@/components/listing-card';
+import { NeedIcon, SectionIcon } from '@/components/need-icon';
 import { BrandMark } from '@/components/brand-mark';
 import { listings, villages } from '@/lib/data';
 import { createDirectoryHref, DIRECTORY_PAGE_SIZE } from '@/lib/directory-query';
@@ -114,7 +115,7 @@ export default async function ServiceIntentPage({
           <div className="catalog-hero__copy">
             <nav className="breadcrumbs" aria-label="مسار التنقل"><Link href="/services">الخدمات</Link><span>/</span><span>{intent.singularLabel}</span></nav>
             <span className="catalog-hero__kicker"><BrandMark compact /> تخصص محلي</span>
-            <h1>{intent.singularLabel} <em>في العسيرات</em></h1>
+            <h1>{intent.id === 'libraries' ? <SectionIcon category={intent.category} /> : <NeedIcon kind={intent.id} />}{intent.singularLabel} <em>في العسيرات</em></h1>
             <p>{intent.description}</p>
             <div className="catalog-hero__actions">
               <Link href="#service-results" className="button button--light">عرض النتائج</Link>

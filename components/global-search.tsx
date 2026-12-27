@@ -1,16 +1,11 @@
 'use client';
 
+import type { SearchItem } from '@/lib/search-item';
+import { SearchItemIcon } from './search-item-icon';
+
 import { markSearchIntent, recordSuggestion, type SuggestionScope } from '@/lib/operational-analytics';
 import { useRouter } from 'next/navigation';
 import { FormEvent, KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
-
-type SearchItem = {
-  kind: 'listing' | 'category' | 'village' | 'locality' | 'article' | 'page';
-  title: string;
-  subtitle: string;
-  href: string;
-  badge: string;
-};
 
 type SearchResponse = {
   listingScope?: SuggestionScope;
@@ -27,15 +22,6 @@ function SearchIcon() {
       <path d="m14.8 14.8 4.2 4.2" />
     </svg>
   );
-}
-
-function resultGlyph(kind: SearchItem['kind']) {
-  if (kind === 'listing') return '⌖';
-  if (kind === 'category') return '▦';
-  if (kind === 'village') return '⌂';
-  if (kind === 'locality') return '⌖';
-  if (kind === 'article') return '≡';
-  return '↗';
 }
 
 export function GlobalSearch() {
@@ -227,7 +213,7 @@ export function GlobalSearch() {
                     closeAndNavigate(item.href);
                   }}
                 >
-                  <span className={`global-search__result-icon kind-${item.kind}`} aria-hidden="true">{resultGlyph(item.kind)}</span>
+                  <SearchItemIcon item={item} className="global-search__result-icon" />
                   <span className="global-search__result-copy">
                     <span><strong>{item.title}</strong><i>{item.badge}</i></span>
                     <small>{item.subtitle}</small>
