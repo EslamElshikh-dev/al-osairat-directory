@@ -84,7 +84,22 @@
   .page:global(.interior-redesign) :global(.detail-aside__list) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 }
 @media (max-width: 760px) {
-  .page:global(.interior-redesign) :global(.detail-hero__premium-grid) { padding-block: 28px 38px; }
+  .page:global(.interior-redesign) :global(.detail-hero) {
+    background: linear-gradient(160deg, #083e37, #115e4c);
+    border-radius: 0 0 24px 24px;
+  }
+  .page:global(.interior-redesign) :global(.detail-hero__premium-grid) { padding-block: 18px 24px; gap: 18px; }
+  .page:global(.interior-redesign) :global(.detail-actions--hero a[href^="tel:"]) { color: #103b30; background: #ffda82; border-color: transparent; }
+  .page:global(.interior-redesign) :global(.detail-actions--hero a:has([data-contact-icon=whatsapp])) { color: #0a503a; background: #dcf7e9; border-color: transparent; }
+  .page:global(.interior-redesign) :global(.detail-actions--hero a [data-contact-icon]) {
+    --contact-icon-size: 23px;
+    --contact-glyph-size: 22px;
+    background: none;
+    color: inherit;
+    box-shadow: none;
+    border: 0;
+  }
+  .page:global(.interior-redesign) :global(.detail-actions--hero .favorite-button) { font-size: var(--phone-caption); line-height: 1.6; }
   .page:global(.interior-redesign) :global(.detail-hero__content) h1 { font-size: clamp(1.5rem, 1rem + 2.2vw, 2rem); font-weight: 670; line-height: 1.5; letter-spacing: normal; margin: 0; }
   .page:global(.interior-redesign) :global(.detail-hero__content) > p { font-size: var(--phone-copy); line-height: 1.8; margin-block: 7px; }
   .page:global(.interior-redesign) :global(.detail-actions--hero .button) { font-size: var(--phone-label); font-weight: 600; white-space: normal; }
@@ -93,7 +108,7 @@
   .page:global(.interior-redesign) :global(.detail-hero__identity .eyebrow),
   .page:global(.interior-redesign) :global(.detail-hero__scope),
   .beforeVisit strong { font-size: var(--phone-label); font-weight: 600; line-height: 1.65; }
-  .beforeVisit { padding: 13px; }
+  .beforeVisit { padding: 13px; margin-top: 15px; }
   .beforeVisit p { font-size: var(--phone-label); line-height: 1.75; }
   .sectionNav { gap: 7px; padding-block: 18px; }
   .sectionNav > span { flex-basis: 100%; margin-bottom: 4px; }

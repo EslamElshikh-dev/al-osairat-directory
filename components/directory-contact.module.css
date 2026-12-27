@@ -123,3 +123,14 @@
   .choices a, .choices b, .summary, .summary a { font-size: var(--phone-label); font-weight: 590; }
   .panel small { font-size: var(--phone-caption); }
 }
+
+@media (max-width: 760px) {
+  .heading a { text-decoration: none; color: #087153; }
+  .choices { gap: 6px; }
+  .choices a { border: 1px solid #e3eee6; background: #f4f8f6; border-radius: 13px; color: #23483a; }
+  .choices a [data-contact-icon] { background: none; box-shadow: none; border: none; color: inherit; }
+  .choices a [data-contact-icon] svg { width: 17px; height: 17px; }
+  .choices a[aria-current=true] { background: #08654f; }
+  .choices a[aria-current=true] b { background: transparent; }
+  .summary a { border: 0; background: #edf6f1; }
+}
