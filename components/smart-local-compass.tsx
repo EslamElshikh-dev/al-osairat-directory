@@ -4,7 +4,7 @@ import Link, { useLinkStatus } from 'next/link';
 import { ActionIcon } from './action-icon';
 import { SectionPicker } from './section-picker';
 import type { DirectorySections } from '@/lib/directory-sections';
-import { NeedIcon, quickNeeds } from './need-icon';
+import { NeedIcon, quickNeeds, SectionIcon } from './need-icon';
 import { markSearchIntent, recordSuggestion, safeAnalyticsTerm, type SuggestionScope } from '@/lib/operational-analytics';
 import { useRouter } from 'next/navigation';
 import { KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -67,6 +67,19 @@ function glyphForKind(kind: SearchItem['kind']) {
   return '↗';
 }
 
+function SuggestionIcon({ item, sections }: { item: SearchItem; sections?: DirectorySections }) {
+  const section = sections?.find(({ id, label }) =>
+    (item.kind === 'listing' && item.badge === label) ||
+    (item.kind === 'category' && item.href.split('?')[0] === '/directory/' + id)
+  );
+  return (
+    <span className={`smart-compass__result-icon kind-${item.kind}`} aria-hidden="true">
+      {section && <SectionIcon category={section.id} />}
+      <span>{glyphForKind(item.kind)}</span>
+    </span>
+  );
+}
+
 function ShortcutProgress() {
   const { pending } = useLinkStatus();
   return pending ? <span role="status" className="smart-compass__pending"><span className="sr-only">جاري البحث</span></span> : null;
@@ -91,6 +104,7 @@ export function SmartLocalCompass({
   const listId = useId();
   const queryId = variant === 'catalog' ? 'directory-search' : `${listId}-query`;
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const suggestionsRef = useRef<HTMLDivElement | null>(null);
   const selection = useRef<SuggestionScope | undefined>(undefined);
   const requestRef = useRef<AbortController | null>(null);
   const [query, setQuery] = useState(initialQuery);
@@ -145,6 +159,30 @@ export function SmartLocalCompass({
 
     return () => { window.clearTimeout(timer); requestRef.current?.abort(); };
   }, [panelOpen, normalizedQuery, searchScope]);
+
+  // The keyboard can shrink the visible area without resizing the layout viewport.
+  useEffect(() => {
+    const panel = suggestionsRef.current;
+    const input = inputRef.current;
+    if (!panelOpen || !panel || !input || variant !== 'hero') return;
+
+    const viewport = window.visualViewport;
+    let lastHeight = Infinity;
+    function fitSuggestions() {
+      if (!panel || !input || !window.matchMedia('(max-width: 760px)').matches) return;
+      const height = viewport?.height ?? window.innerHeight;
+      const room = Math.max(128, height - 152);
+      panel.style.setProperty('--results-room', room + 'px');
+      const available = height + (viewport?.offsetTop ?? 0) - input.getBoundingClientRect().bottom;
+      if (height < lastHeight && available < Math.min(room, window.innerHeight / 2, 385) + 18) {
+        input.scrollIntoView({ block: 'start', behavior: 'instant' });
+      }
+      lastHeight = height;
+    }
+    fitSuggestions();
+    viewport?.addEventListener('resize', fitSuggestions);
+    return () => viewport?.removeEventListener('resize', fitSuggestions);
+  }, [panelOpen, variant]);
 
   function changeQuery(next: string) {
     if (next.trim() === normalizedQuery) {
@@ -268,7 +306,7 @@ export function SmartLocalCompass({
           </div>
 
           {panelOpen && (
-            <div className="smart-compass__suggestions">
+            <div className="smart-compass__suggestions" ref={suggestionsRef}>
               <div className="smart-compass__suggestions-status" aria-live="polite">
                 {loading ? 'بنفتش في الدليل…' : error || (items.length ? 'نتائج سريعة من الدليل' : 'جرّب البحث في كل النتائج')}
               </div>
@@ -285,7 +323,7 @@ export function SmartLocalCompass({
                     onMouseEnter={() => setActiveIndex(index)}
                     onClick={(event) => openItem(item, event.nativeEvent.isTrusted)}
                   >
-                    <span className={`smart-compass__result-icon kind-${item.kind}`} aria-hidden="true">{glyphForKind(item.kind)}</span>
+                    <SuggestionIcon item={item} sections={sections} />
                     <span><strong>{item.title}</strong><small>{item.subtitle}</small></span>
                     <i>{item.badge}</i>
                   </button>
@@ -313,6 +351,12 @@ export function SmartLocalCompass({
         <button className="smart-compass__submit" type="submit" formAction="/directory#reach-options">
           <span>{normalizedQuery || village !== 'all' || contact !== 'all' ? 'دوّر' : 'كل الدليل'}</span>
           <b aria-hidden="true">←</b>
+          {variant === 'hero' && <span className="smart-compass__phone-search">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="7.4" /><path d="m16 16 5 5" strokeLinecap="round" />
+            </svg>
+            بحث
+          </span>}
         </button>
         <button className="smart-compass__filters" type="button"
           aria-expanded={showWays} aria-controls={listId + '-ways'}

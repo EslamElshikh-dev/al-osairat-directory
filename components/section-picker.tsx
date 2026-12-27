@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { useId, useRef, useState } from 'react';
 import type { DirectoryContact } from '@/lib/directory-query';
 import type { DirectorySections } from '@/lib/directory-sections';
-import { CategoryVisual } from './category-visual';
+import { SectionIcon } from './need-icon';
 import { ActionIcon } from './action-icon';
 import styles from './section-picker.module.css';
 
@@ -37,7 +37,13 @@ export function SectionPicker({ sections, village, contact, scopeLabel, reset }:
           event.preventDefault();
           setOpen(true);
           dialog.current.showModal();
-        }}>كل الأقسام <ActionIcon name="arrow" /></a>
+        }}>
+          <svg viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.9" fill="none" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/>
+            <rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>
+          </svg>
+          كل الأقسام
+        </a>
       </header>
       <dialog ref={dialog} className={styles.sheet} aria-labelledby={titleId} onClose={() => setOpen(false)}
         onClick={event => { if (event.target === event.currentTarget) close(); }}>
@@ -56,7 +62,7 @@ export function SectionPicker({ sections, village, contact, scopeLabel, reset }:
             <nav aria-label="الأقسام المتاحة" className={styles.items}>
               {visible.map(({ id, label, count }) => (
                 <Link key={id} prefetch={false} href={`/directory/${id}${suffix}#reach-options`} onNavigate={close}>
-                  <CategoryVisual category={id} size="sm" />
+                  <SectionIcon category={id} />
                   <span>{label}</span>
                   <b>{count.toLocaleString('ar-EG')}</b>
                 </Link>

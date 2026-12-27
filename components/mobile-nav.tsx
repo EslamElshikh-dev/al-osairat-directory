@@ -30,9 +30,8 @@ const items: NavItem[] = [
     match: (pathname) => pathname === '/',
     icon: (
       <svg {...iconProps}>
-        <path d="M3.5 10.7 12 3.8l8.5 6.9" />
-        <path d="M5.7 9.4v10.1h12.6V9.4" />
-        <path d="M9.6 19.5v-5.8h4.8v5.8" />
+        <path d="m4.5 10 7.5-6 7.5 6v8.5a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2Z" fill="var(--nav-accent, none)" />
+        <path d="M2 11.5 10.7 4a2 2 0 0 1 2.6 0l8.7 7.5M9.5 20.5v-6a2.5 2.5 0 1 1 5 0v6" />
       </svg>
     ),
   },
@@ -42,11 +41,9 @@ const items: NavItem[] = [
     match: (pathname) => pathname.startsWith('/villages') || pathname.startsWith('/localities'),
     icon: (
       <svg {...iconProps}>
-        <path d="M4 20V9.7L9.1 6v14" />
-        <path d="M9.1 20V4l6 3.7V20" />
-        <path d="M15.1 20v-8.1l4.9 2.9V20" />
-        <path d="M2.8 20h18.4" />
-        <path d="M11.4 8.2h1.4M11.4 11.3h1.4M6.1 12.1h1.2" />
+        <path d="M3.5 20V9L9 6v14m6.5 0V9l5 3v8" />
+        <path d="M9 20V3l6.5 3.5V20Z" fill="var(--nav-accent, none)" />
+        <path d="M2 20h20M12 8v.3m0 3v.3M6.2 11v.3M12 20v-4" />
       </svg>
     ),
   },
@@ -56,9 +53,8 @@ const items: NavItem[] = [
     match: (pathname) => pathname.startsWith('/directory') || pathname.startsWith('/listing'),
     icon: (
       <svg {...iconProps}>
-        <circle cx="10.5" cy="10.5" r="5.6" />
-        <path d="m14.8 14.8 4.1 4.1" />
-        <path d="M8.2 8.7h4.6M8.2 11.2h3.1" />
+        <circle cx="10.5" cy="10.5" r="7.2" fill="var(--nav-accent, none)" />
+        <path d="m15.8 15.8 5.1 5.1M7.3 9h6.4m-6.4 3.3h4" />
       </svg>
     ),
   },
@@ -68,8 +64,8 @@ const items: NavItem[] = [
     match: (pathname) => pathname.startsWith('/jobs'),
     icon: (
       <svg {...iconProps}>
-        <rect x="3.8" y="8.2" width="16.4" height="11.4" rx="2" />
-        <path d="M9 8.2V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2.2M3.8 12.7h16.4M10.2 12.7v2h3.6v-2" />
+        <rect x="2.5" y="7.5" width="19" height="13" rx="2.5" fill="var(--nav-accent, none)" />
+        <path d="M8 7.5v-2a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M2.5 12q9.5 3 19 0M12 13.5v2.2" />
       </svg>
     ),
   },
