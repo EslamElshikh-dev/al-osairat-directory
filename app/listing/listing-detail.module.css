@@ -123,3 +123,19 @@
   .page:global(.interior-redesign) :global(.detail-aside__list) { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 360px) { .page:global(.interior-redesign) :global(.living-status-strip) { grid-template-columns: minmax(0, 1fr); } }
+
+.returnLink { display: none; }
+@media (max-width: 760px) {
+  .returnLink:not(:empty) { display: flex; margin: -9px 0 8px; }
+  .returnLink:not(:empty) + :global(.breadcrumbs) { display: none; }
+  .returnLink a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    gap: 8px;
+    color: #fff4d6;
+    font-size: var(--phone-label);
+    font-weight: 560;
+  }
+  .returnLink a svg { width: 21px; height: 21px; transform: rotate(180deg); }
+}

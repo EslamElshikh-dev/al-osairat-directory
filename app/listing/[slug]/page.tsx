@@ -11,6 +11,8 @@ import { isVillageCategoryLandingEligible, villageCategoryLandingPath, villageFo
 import { isFallbackScope, isListingIndexable, villagePathByName } from '@/lib/seo-growth';
 import { googleMapsHref, hasListingMap, normalizeRouteSlug, phoneHref, siteConfig, sourceDescription, sourceLabel, verificationStatusLabel, whatsappHref } from '@/lib/site';
 import { ContactIcon } from '@/components/contact-icon';
+import { ListingTools } from '@/components/listing-tools';
+import { ReturnToResults } from '@/components/result-position';
 import { ListingCard } from '@/components/listing-card';
 import { FavoriteButton } from '@/components/favorite-button';
 import { ListingReport } from '@/components/listing-report';
@@ -176,6 +178,7 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
       <section className="detail-hero detail-hero--premium" data-search-detail>
         <div className="shell detail-hero__premium-grid">
           <div className="detail-hero__content">
+            <div className={styles.returnLink}><ReturnToResults /></div>
             <nav className="breadcrumbs" aria-label="مسار التنقل">
               <Link href="/">الرئيسية</Link><span>/</span>
               <Link href={`/directory/${listing.category}`}>{category.shortLabel}</Link><span>/</span>
@@ -193,6 +196,7 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
 
             <h1>{listing.title}</h1>
             <p>{listing.location}</p>
+            <ListingTools hero phone={phone} title={listing.title} url={`${siteConfig.url}/listing/${listing.slug}`} />
             <div className="detail-actions detail-actions--hero">
               <FavoriteButton listingId={listing.id} variant="hero" showLabel />
               {listing.websiteUrl ? <a className="button button--outline-light" href={listing.websiteUrl} target="_blank" rel="noopener noreferrer">الموقع الإلكتروني</a> : null}

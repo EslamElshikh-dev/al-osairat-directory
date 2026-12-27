@@ -1,0 +1,47 @@
+.hero { display: none; }
+@media (max-width: 760px) {
+  .tools, .hero {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+    color: #096249;
+  }
+  .hero { margin-top: 12px; color: #fff; }
+  .tools button, .hero button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 auto;
+    min-height: 46px;
+    padding: 6px 9px;
+    gap: 6px;
+    border-radius: 14px;
+    background: #eef5f1;
+    border: 1px solid transparent;
+    font: inherit;
+    font-size: var(--phone-caption);
+    font-weight: 600;
+    color: inherit;
+    cursor: pointer;
+  }
+  .hero button { background: #ffffff0e; border-color: #ffffff47; }
+  .hero button svg { color: #ffda82; }
+  .tools button:active, .hero button:active { filter: brightness(.9); }
+  .tools button bdi, .hero button bdi {
+    font-size: 1.065rem;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    margin-inline-end: 4px;
+    overflow-wrap: anywhere;
+  }
+  .tools [role=status], .hero [role=status] {
+    flex-basis: 100%;
+    text-align: center;
+    font-size: var(--phone-label);
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+  }
+  .tools [role=status]:empty, .hero [role=status]:empty { display: none; }
+  .tools [role=status] bdi, .hero [role=status] bdi { display: block; user-select: all; -webkit-user-select: all; }
+}

@@ -541,7 +541,7 @@
   #reach-options > div:first-of-type a { font-size: var(--phone-caption); font-weight: 600; min-height: 44px; }
   #directory-results [data-directory-results] { margin-block: 0; }
   #directory-results [data-directory-results] button[aria-pressed] { padding-inline: clamp(7px,2.5vw,15px); font-size: var(--phone-caption); font-weight: 600; }
-  #directory-results [data-directory-results] h2 { font-size: var(--phone-label); font-weight: 600; }
+  #directory-results [data-directory-results] > div:first-child > h2 { font-size: var(--phone-label); font-weight: 600; }
 
   .interior-redesign .detail-hero .detail-hero__premium-grid { padding-block: 17px 22px; gap: 20px; }
   .detail-hero--premium .detail-hero__content .breadcrumbs { margin-bottom: 11px; }

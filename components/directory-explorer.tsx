@@ -17,6 +17,8 @@ import {
 import { ContactIcon } from './contact-icon';
 import reach from './directory-contact.module.css';
 import { ListingCard } from './listing-card';
+import { listingPreview } from '@/lib/listing-preview';
+import { siteConfig } from '@/lib/site';
 import { DirectoryResults } from './directory-results';
 import { BrandMark } from './brand-mark';
 import { CategoryVisual } from './category-visual';
@@ -272,7 +274,8 @@ export function DirectoryExplorer({
       {isFamilyQuery(query) && <aside className="family-search-route"><strong>بتدور على عائلات العسيرات؟</strong><p>اطّلع على الأسماء والمعلومات الواردة في سجل العائلات المنشور، مع مصادره وملاحظاته.</p><Link href="/blog/famous-families-al-osairat">افتح سجل عائلات العسيرات</Link></aside>}
       {result.items.length ? (
         <>
-          <DirectoryResults from={result.from} to={result.to} total={result.total} quick={hasActiveFilter}>
+          <DirectoryResults from={result.from} to={result.to} total={result.total} quick={hasActiveFilter}
+            previews={result.items.map(listingPreview)} siteUrl={siteConfig.url}>
             {result.items.map((listing) => <ListingCard key={listing.id} listing={listing} showContact={contact === 'call'} />)}
           </DirectoryResults>
 
