@@ -42,3 +42,19 @@
   .results { padding:12px 15px; gap:6px; }
   .results button { font-size:.78rem; padding-inline:10px; }
 }
+
+@media (max-width: 760px) {
+  .page .hero { background: linear-gradient(155deg,#083e37,#0e594b); border-radius: 0 0 25px 25px; }
+  .page .heroInner { padding-block: 15px; }
+  .page .heroGrid { gap: 14px; }
+  .page .heroCopy h1 { margin-block: 12px; max-width: none; }
+  .page .heroCopy h1 em { display: block; }
+  .page .breadcrumb { padding-top: 5px; font-size: .875rem; }
+  .page .eyebrow { font-weight: 550; font-size: .84375rem; }
+  .page .heroActions { margin-top: 16px; gap: 8px; }
+  .page .heroActions a { font: 560 .9375rem/1.6 var(--phone-type); border-radius: 15px; min-height: 47px; }
+  .page .heroCopy p { font-size: 1rem; line-height: 1.8; }
+  .page .jobCard { padding: 16px; border: 1px solid #deebe5; border-radius: 21px; box-shadow: 0 3px 13px #113d3208; }
+  .page .jobCard :is(h2,h3) { font-size: 1.0625rem; font-weight: 620; }
+  .page .jobCard :is(a,button) { font-family: var(--phone-type); min-height: 44px; }
+}

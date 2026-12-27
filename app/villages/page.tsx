@@ -1,6 +1,7 @@
 import { jsonLdStringify } from '@/lib/json-ld';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { SectionIcon } from '@/components/need-icon';
 import { categories, villages } from '@/lib/data';
 import { BrandMark } from '@/components/brand-mark';
 import { buildPageMetadata } from '@/lib/metadata';
@@ -123,7 +124,7 @@ export default async function VillagesPage() {
                 </div>
                 {services.length > 0 && <nav className={styles.serviceLinks} aria-label={`خدمات منشورة في ${village.name}`}>
                   {services.map(({ category, count: serviceCount }) => <Link key={category.id} href={`/directory/${category.id}?village=${encodeURIComponent(village.name)}`}>
-                    {category.shortLabel}<b>{serviceCount.toLocaleString('ar-EG')}</b>
+                    <SectionIcon category={category.id} />{category.shortLabel}<b>{serviceCount.toLocaleString('ar-EG')}</b>
                   </Link>)}
                 </nav>}
                 {village.localities.length > 0 && <details className={styles.localityDetails}>

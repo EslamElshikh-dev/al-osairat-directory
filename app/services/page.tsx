@@ -1,6 +1,7 @@
 import { jsonLdStringify } from '@/lib/json-ld';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { NeedIcon, SectionIcon } from '@/components/need-icon';
 import { BrandMark } from '@/components/brand-mark';
 import { buildPageMetadata } from '@/lib/metadata';
 import { getPublicDirectoryListings } from '@/lib/public-directory';
@@ -93,6 +94,7 @@ export default async function ServicesPage() {
               const stats = getProgrammaticCollectionStats(matched);
               return (
                 <Link key={intent.id} href={`/services/${intent.id}`}>
+                  {intent.id === 'libraries' ? <SectionIcon category={intent.category} /> : <NeedIcon kind={intent.id} />}
                   <span>{intent.label}</span>
                   <small>{stats.total.toLocaleString('ar-EG')} سجل · {stats.villages.toLocaleString('ar-EG')} نطاق</small>
                 </Link>

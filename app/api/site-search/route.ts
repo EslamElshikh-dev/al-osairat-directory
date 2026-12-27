@@ -1,3 +1,4 @@
+import type { SearchItem } from '@/lib/search-item';
 import { identifyLocality, namedLocality } from '@/lib/directory-places';
 import { requestedService, requestedServices } from '@/lib/directory-specialties';
 import { contributionHref } from '@/lib/directory-contribution';
@@ -17,14 +18,6 @@ import { isFallbackScope } from '@/lib/seo-growth';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
-
-type SearchItem = {
-  kind: 'listing' | 'category' | 'village' | 'locality' | 'article' | 'page';
-  title: string;
-  subtitle: string;
-  href: string;
-  badge: string;
-};
 
 const corePages = [
   { title: 'الدليل الشامل', subtitle: 'كل الأنشطة والخدمات داخل مركز العسيرات', href: '/directory', badge: 'صفحة' },
@@ -79,6 +72,7 @@ export async function GET(request: Request) {
 
     const listingResults: SearchItem[] = listingMatches.items.slice(0, 7).map((listing) => ({
       kind: 'listing',
+      category: listing.category,
       title: listing.title,
       subtitle: [listing.subCategory, listing.village].filter(Boolean).join(' · ') || listing.location,
       href: `/listing/${encodeURIComponent(listing.slug)}`,
@@ -121,6 +115,7 @@ export async function GET(request: Request) {
         item: {
           kind: 'category',
           title: category.label,
+          category: category.id,
           subtitle: category.description,
           href: createDirectoryHref(`/directory/${category.id}`, {
             village: scope.village, contact: normalizeDirectoryContact(scope.contact),
@@ -191,16 +186,17 @@ export async function GET(request: Request) {
     // Suggest the right section for unmet requests without presenting a broad
     // category as though it were a verified matching business.
     if (!listingResults.length) {
-      const fallback = [
+      const fallback = ([
         { pattern: /اجهزه كهربائيه|ادوات منزليه/, category: 'shops', title: 'استكشف قسم المحلات' },
         { pattern: /سيراميك|بلاط/, category: 'crafts', title: 'استكشف قسم الحرفيين' },
         { pattern: /باطنه|طبيب باطنه/, category: 'doctors', title: 'استكشف قسم الأطباء' },
-      ].find((item) => item.pattern.test(normalizedQuery));
+      ] as const).find((item) => item.pattern.test(normalizedQuery));
       if (fallback) navigationCandidates.push({
         score: 95,
         item: {
           kind: 'category',
           title: fallback.title,
+          category: fallback.category,
           subtitle: 'بدائل من القسم؛ لا توجد نتيجة مطابقة موثقة لهذا البحث حاليًا.',
           href: `/directory/${fallback.category}`,
           badge: 'اقتراح قسم',

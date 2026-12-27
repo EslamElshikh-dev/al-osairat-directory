@@ -20,48 +20,7 @@
 .card:global(.listing-card) :global(.listing-card__source) { margin-top: 13px; color: #7b7357; font-size: .69rem; line-height: 1.7; }
 .card:global(.listing-card--compact) :global(.listing-card__media) { height: 154px; }
 .card:global(.listing-card) a:focus-visible { outline: 3px solid #b38d43; outline-offset: 3px; }
-@media (max-width: 760px) {
-  .card:global(.listing-card) { padding: 16px; border-radius: 16px; box-shadow: 0 3px 0 #e6e8da; }
-  .card:global(.listing-card) :global(.listing-card__media) { display: block; height: 144px; margin: -16px -16px 14px; }
-  /* Keep names and addresses at the same scale in results and related activities. */
-  :global(main :is(.listing-grid, .living-related-card)) .card:global(.listing-card) :global(.listing-card__top h3) {
-    font-size: 1.1875rem;
-    line-height: 1.55;
-    font-weight: 670;
-    letter-spacing: normal;
-  }
-  :global(main :is(.listing-grid, .living-related-card)) .card:global(.listing-card) :global(.listing-card__specialty) {
-    font-size: var(--phone-label);
-    display: block;
-    overflow: visible;
-    overflow-wrap: anywhere;
-    font-weight: 510;
-    line-height: 1.6;
-  }
-  :global(main :is(.listing-grid, .living-related-card)) .card:global(.listing-card) :global(.listing-card__location) {
-    font-size: var(--phone-copy);
-    line-height: 1.7;
-    font-weight: 400;
-    color: #455f54;
-    text-wrap: pretty;
-  }
-  :global(main :is(.listing-grid, .living-related-card)) .card:global(.listing-card) :global(.listing-card__actions .button) {
-    font-size: var(--phone-label);
-    line-height: 1.5;
-    font-weight: 600;
-  }
-  .card:global(.listing-card) :global(.listing-card__meta > span),
-  .card:global(.listing-card) :global(.listing-card__media-category) { font-size: var(--phone-caption); }
-  .card:global(.listing-card) :global(.listing-card__trust-chip),
-  .card:global(.listing-card) :global(.listing-card__trust-row time),
-  .card:global(.listing-card) :global(.listing-card__source),
-  .card:global(.listing-card) :global(.listing-card__media .directory-media__label) {
-    font-size: .8125rem;
-    line-height: 1.55;
-    font-weight: 500;
-  }
-  .card:global(.listing-card) :global(.listing-card__media > img) { transform: none; transition: none; }
-}
+.pin { display: none; }
 @media (prefers-reduced-motion: reduce) { .card:global(.listing-card) :global(.listing-card__media > img) { transition: none; } }
 
 .directPhone {
@@ -82,3 +41,240 @@
 }
 .directPhone:hover { background: #d3edda; }
 .directPhone bdi { font-size: 1.05rem; font-variant-numeric: tabular-nums; letter-spacing: .035em; }
+
+/* One reading order for search, village results and related services. */
+@media (max-width: 760px) {
+  :global(#main-content) .card:global(.listing-card) {
+    --space: 14px;
+    --mark: clamp(44px, 12.7vw, 54px);
+    display: grid;
+    position: relative;
+    grid-template-columns: var(--mark) minmax(0,1fr) auto;
+    grid-template-areas:
+      'photo photo photo'
+      'icon name save'
+      'icon town save';
+    grid-template-rows: auto auto auto;
+    align-content: start;
+    min-width: 0;
+    min-height: 0;
+    padding: var(--space);
+    border-radius: 21px;
+    border: 1px solid #dae8e1;
+    background: #fff;
+    box-shadow: 0 4px 16px #0e443706, 0 1px 2px #103f3306;
+    overflow-wrap: anywhere;
+  }
+  :global(#main-content) .card > * { grid-column: 1 / -1; min-width: 0; }
+  :global(#main-content) .card :global(.listing-card__media) {
+    grid-area: photo;
+    display: block;
+    margin: calc(-1 * var(--space)) calc(-1 * var(--space)) 14px;
+    height: clamp(126px, 37vw, 206px);
+    border-radius: 0;
+    isolation: isolate;
+  }
+  .card:global(.listing-card) :global(.listing-card__media img) { transition: none; transform: none; }
+  .card:global(.listing-card) :global(.listing-card__media[data-poster] img) { object-position: center top; }
+  :global(#main-content) .card :global(.listing-card__media .directory-media__label) {
+    font-size: .8rem;
+    font-weight: 480;
+    border: 0;
+    background: #0b312bd9;
+    color: white;
+    border-radius: 10px;
+  }
+  :global(#main-content) .card :global(.listing-card__media-category) {
+    font: 540 .86rem/1.55 var(--phone-type);
+    padding: 6px 12px;
+    border-radius: 12px;
+    background: #fffdf7f7;
+    color: #143f36;
+  }
+  :global(#main-content) .card :global(.favorite-control--card) { grid-column: auto; top: 10px; inset-inline-end: 10px; }
+  :global(#main-content) .card :global(.favorite-button) {
+    width: 44px;
+    height: 44px;
+    box-shadow: 0 2px 7px #122d2621;
+    border: 1px solid #ecf1ed;
+    color: #3c5b53;
+    background: #fff;
+    border-radius: 50%;
+  }
+  :global(#main-content) .card :global(.favorite-button svg) { width: 21px; height: 21px; }
+  :global(#main-content) .card :global(.favorite-button.is-favorite) { color: #bc2e4c; background: #ffedf1; border-color: #ffdce4; }
+  :global(#main-content) .card :global(:is(.listing-card__header,.listing-card__top,.listing-card__meta)) { display: contents; }
+  :global(#main-content) .card :global(.category-visual) {
+    grid-area: icon;
+    align-self: start;
+    width: var(--mark);
+    height: var(--mark);
+    border-radius: 16px;
+  }
+  :global(#main-content) .card :global(.listing-card__top h3) {
+    display: block;
+    grid-area: name;
+    padding: 0;
+    min-height: 0;
+    margin: 0;
+    margin-inline: 10px 4px;
+    color: #113a33;
+    font: 640 1.0625rem/1.6 var(--phone-type);
+    letter-spacing: normal;
+    overflow: visible;
+    text-wrap: pretty;
+  }
+  :global(#main-content) .card h3 a { display: block; color: inherit; }
+  :global(#main-content) .card :global(.listing-card__meta > span) {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    overflow: visible;
+    text-overflow: clip;
+  }
+  :global(#main-content) .card :global(.listing-card__meta > span:first-child) {
+    grid-area: town;
+    align-self: start;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-inline: 10px 4px;
+    color: #407065;
+    font: 460 var(--phone-caption)/1.65 var(--phone-type);
+    padding: 0;
+    background: transparent;
+    border: 0;
+  }
+  .pin { display: block; width: 16px; height: 16px; flex: none; color: #08775d; }
+  :global(#main-content) .card :global(.listing-card__identity) {
+    display: block;
+    grid-column: 1 / -1;
+    padding: 0;
+  }
+  :global(#main-content) .card :global(.listing-card__specialty) {
+    display: block;
+    color: #79551b;
+    margin: 9px 0 0;
+    padding: 0;
+    min-height: 0;
+    overflow: visible;
+    font: 510 .9375rem/1.72 "Noto Sans Arabic", Tahoma, sans-serif;
+  }
+  :global(#main-content) .card :global(.listing-card__location) {
+    grid-column: 1 / -1;
+    min-height: 0;
+    margin: 5px 0 0;
+    font-size: .96875rem;
+    line-height: 1.7;
+    color: #485f57;
+    text-wrap: pretty;
+    display: block;
+    overflow: visible;
+  }
+  :global(#main-content) .card :global(.listing-card__category),
+  :global(#main-content) .card :global([data-repeated]) { display: none; }
+  :global(#main-content) .card :global(.listing-card__trust-row) { margin: 7px 0 0; align-items: center; gap: 6px; min-height: 0; }
+  :global(#main-content) .card :global(.listing-card__trust-row:empty) { display: none; }
+  :global(#main-content) .card :global(:is(.listing-card__trust-chip,.listing-card__trust-row time,.listing-card__rating)) {
+    font-size: .8125rem;
+    line-height: 1.6;
+    padding: 4px 8px;
+    border-radius: 10px;
+  }
+  :global(#main-content) .card :global(.listing-card__meta > span:not(:first-child)) {
+    grid-column: 1 / -1;
+    justify-self: start;
+    padding: 5px 9px;
+    margin-top: 7px;
+    line-height: 1.65;
+    font-size: var(--phone-caption);
+    background: #f3f7f5;
+    border-radius: 10px;
+    color: #3f5c50;
+  }
+  :global(#main-content) .card :global(.listing-card__source) {
+    font-weight: 465;
+    margin-top: 10px;
+    color: #5a7269;
+    font-size: .8125rem;
+    line-height: 1.6;
+  }
+  :global(#main-content) .card :global(.listing-card__actions) {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0,1fr);
+    gap: 7px;
+    align-items: stretch;
+    border: 0;
+    margin: 13px 0 0;
+    padding: 0;
+  }
+  :global(#main-content) .card :global(.listing-card__actions .button) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+    grid-column: auto;
+    gap: 6px;
+    min-height: 47px;
+    height: auto;
+    padding: 8px 3px;
+    border: 0;
+    border-radius: 14px;
+    box-shadow: none;
+    font: 540 .90625rem/1.5 var(--phone-type);
+    white-space: normal;
+    color: #254e44;
+    background: #edf3f0;
+  }
+  :global(#main-content) .card :global(.listing-card__actions .button:only-child),
+  :global(#main-content) .card :global(.listing-card__actions a[href^="tel:"]), .directPhone {
+    color: white;
+    background: #06684f;
+    border-color: #06684f;
+  }
+  .directPhone { border-radius: 14px; font-family: var(--phone-type); }
+  .directPhone:hover { background: #085744; }
+  :global(#main-content) .card :global(.listing-card__actions .button:has([data-contact-icon=whatsapp])) { color: #076039; background: #dbf7e7; }
+  :global(#main-content) .card :global(.listing-card__actions .button:has([data-contact-icon=map])) { color: #735017; background: #fff0ce; }
+  :global(#main-content) .card :global([data-contact-icon]) {
+    width: 21px; height: 21px; flex: none;
+    color: inherit; background: transparent; border: 0; box-shadow: none;
+  }
+  :global(#main-content) .card :global(.listing-card__actions svg), .directPhone svg { width: 20px; height: 20px; flex: none; }
+  :global(#main-content) .card :global(.button:active) { filter: brightness(.92); }
+  :global(#main-content) .card :is(a,button):focus-visible { outline: 3px solid #b68b35; outline-offset: 2px; }
+  /* Quick view keeps one set of actions and omits the photo and supporting metadata. */
+  :global(#main-content [data-view=quick]) .card {
+    grid-template-areas:
+      'icon name save'
+      'icon town save';
+    grid-template-rows: auto auto;
+  }
+  :global(#main-content [data-view=quick]) .card :global(:is(.listing-card__media,.listing-card__trust-row,.listing-card__source,.listing-card__meta > span:not(:first-child))) { display: none; }
+  :global(#main-content [data-view=quick]) .card :global(.favorite-control--card) {
+    position: relative;
+    grid-area: save;
+    align-self: start;
+    inset: auto;
+  }
+  :global(#main-content [data-view=quick]) .card :global(.favorite-button:not(.is-favorite)) { background: #f4f8f6; box-shadow: none; border-color: #e3ede7; }
+}
+@media (max-width: 490px) {
+  :global(#main-content) .card :global(.listing-card__actions:has(> :nth-child(4)) .button) {
+    flex-direction: column;
+    gap: 3px;
+    font-size: .84375rem;
+    min-height: 62px;
+  }
+}
+@media (max-width: 369px) {
+  :global(#main-content) .card :global(.listing-card__actions:has(> :nth-child(3)) .button) {
+    flex-direction: column;
+    gap: 3px;
+    font-size: .84375rem;
+  }
+  :global(#main-content) .card :global(.listing-card__top h3) { font-size: 1rem; }
+}

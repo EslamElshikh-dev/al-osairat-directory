@@ -4,6 +4,7 @@ import { categoryById, type DirectoryListing } from '@/lib/data';
 import { imageForListing } from '@/lib/directory-images';
 import { latestScanImageForListing } from '@/lib/latest-scan-images';
 import { googleMapsHref, hasListingMap, phoneHref, sourceLabel, whatsappHref } from '@/lib/site';
+import { ActionIcon } from './action-icon';
 import { ContactIcon } from './contact-icon';
 import { BrandMark } from './brand-mark';
 import { CategoryVisual } from './category-visual';
@@ -24,6 +25,9 @@ export function ListingCard({ listing, compact = false, showContact = false }: {
   const whatsapp = whatsappHref(listing);
   const image = listing.imagePaths?.length ? imageForListing(listing) : latestScanImageForListing(listing) || imageForListing(listing);
   const reviewDate = compactReviewDate(listing.lastUpdatedAt);
+  const specialty = listing.subCategory || category.shortLabel;
+  // A short category prefix is often already the first word of the business name.
+  const repeated = listing.title === specialty || listing.title.startsWith(specialty + ' ');
   const hasRating = typeof listing.rating === 'number' && listing.reviewCount > 0;
 
   return (
@@ -44,7 +48,7 @@ export function ListingCard({ listing, compact = false, showContact = false }: {
 
         <div className="listing-card__identity">
           <span className="listing-card__category">{category.shortLabel}</span>
-          <span className="listing-card__specialty">{listing.subCategory || category.shortLabel}</span>
+          <span className="listing-card__specialty" data-repeated={repeated || undefined}>{specialty}</span>
         </div>
 
         <span className="listing-card__watermark" aria-hidden="true">
@@ -56,7 +60,7 @@ export function ListingCard({ listing, compact = false, showContact = false }: {
         <h3>
           <Link prefetch={false} href={`/listing/${listing.slug}`}>{listing.title}</Link>
         </h3>
-        <p className="listing-card__location">{listing.location}</p>
+        <p className="listing-card__location" data-repeated={(!compact && listing.location === listing.village) || undefined}>{listing.location}</p>
       </div>
 
       {showContact && phone && (
@@ -84,7 +88,7 @@ export function ListingCard({ listing, compact = false, showContact = false }: {
 
       {!compact && (
         <div className="listing-card__meta">
-          <span>{listing.village}</span>
+          <span><ActionIcon className={styles.pin} name="pin" />{listing.village}</span>
           {listing.hours && <span>{listing.hours}</span>}
           {listing.deliveryAvailable && <span>توصيل متاح</span>}
         </div>

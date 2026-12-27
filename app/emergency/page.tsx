@@ -1,6 +1,7 @@
 import { jsonLdStringify } from '@/lib/json-ld';
 import type { Metadata } from 'next';
 import { listings } from '@/lib/data';
+import { ActionIcon } from '@/components/action-icon';
 import { CategoryVisual } from '@/components/category-visual';
 import { BrandMark } from '@/components/brand-mark';
 import { buildPageMetadata } from '@/lib/metadata';
@@ -82,7 +83,7 @@ export default function EmergencyPage() {
               <h2>{item.title}</h2>
               <p>{item.description}</p>
               <span className="emergency-card__call">
-                <span>اتصال مباشر</span>
+                <span><ActionIcon className="emergency-card__phone" name="call" />اتصال مباشر</span>
                 <strong dir="ltr">{item.phone}</strong>
               </span>
             </a>

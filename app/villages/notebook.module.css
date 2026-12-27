@@ -192,3 +192,21 @@
 @media (prefers-reduced-motion: reduce) {
   .cardFooter > span, .localityDetails summary > span { transition: none; }
 }
+
+@media (max-width: 760px) {
+  .page .villageCard { padding: 17px; border-radius: 22px; }
+  .cardHead { margin-bottom: 9px; font: 510 var(--phone-caption)/1.6 var(--phone-type); }
+  .cardTitle, .featuredCard .cardTitle { font-size: 1.3125rem; line-height: 1.55; }
+  .cardMetrics { margin-block: 13px; gap: 24px; }
+  .cardMetrics b { font: 595 1.25rem/1.5 var(--phone-type); }
+  .page .serviceLinks { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .page .serviceLinks a { min-height: 46px; padding: 6px; gap: 5px; font: 505 var(--phone-caption)/1.55 var(--phone-type); background: #fff; border-radius: 14px; }
+  .serviceLinks a :global(.need-icon) { width: 29px; border-radius: 10px; }
+  .serviceLinks a b { font-weight: 550; margin-inline-start: auto; }
+  .serviceLinks a:last-child:nth-child(odd) { grid-column: 1/-1; }
+  .cardFooter, .jumpNav a, .localityLinks a, .cardTitle a { font-family: var(--phone-type); min-height: 44px; }
+  .page:global(.interior-redesign) :global(.village-category-link) { border-radius: 17px; }
+}
+@media (max-width: 369px) {
+  .page .serviceLinks { grid-template-columns: minmax(0,1fr); }
+}
