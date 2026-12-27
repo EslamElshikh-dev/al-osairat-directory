@@ -36,7 +36,7 @@
 .smart-compass__shortcuts { display: grid; grid-template-columns: minmax(0,1fr); gap: 7px; margin-top: 16px; }
 .smart-compass__shortcuts > span { color: #798474; font-size: .6875rem; line-height: 1.5; }
 .smart-compass__shortcuts > div { display: flex; flex-wrap: nowrap; gap: 7px; min-width: 0; overflow-x: auto; overscroll-behavior-inline: contain; padding: 3px 2px 7px; scrollbar-width: thin; scrollbar-color: #d5decb transparent; }
-.smart-compass__shortcuts button { flex: 0 0 auto; min-height: 40px; padding: 7px 15px; border: 1px solid #e0e6d8; border-radius: 11px; color: #405c46; background: #f3f6ed; font: inherit; font-size: .8125rem; font-weight: 650; cursor: pointer; transition: background .18s,border-color .18s; }
+.smart-compass__shortcuts a { display: flex; position: relative; align-items: center; text-decoration: none; flex: 0 0 auto; min-height: 40px; padding: 7px 15px; border: 1px solid #e0e6d8; border-radius: 11px; color: #405c46; background: #f3f6ed; font: inherit; font-size: .8125rem; font-weight: 650; cursor: pointer; transition: background .18s,border-color .18s; }
 .smart-compass__recent { margin-top: 10px; border-top: 1px dashed #dce3d2; }
 .smart-compass__recent summary { min-height: 36px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0 0; list-style: none; color: #7a856f; font-size: .6875rem; cursor: pointer; }
 .smart-compass__recent summary::-webkit-details-marker { display: none; }
@@ -61,7 +61,7 @@
 .smart-compass__suggestions > a b { color: #e2c785; }
 .smart-compass--catalog { max-width: 790px; }
 @media (min-width: 1101px) { .smart-compass__form { grid-template-columns: minmax(0,1fr) minmax(158px,.58fr) 120px; } .smart-compass__query { grid-column: auto; } }
-@media (hover:hover) and (pointer:fine) { .smart-compass__submit:not(:disabled):hover { background: #24573e; transform: translateY(-1px); } .smart-compass__shortcuts button:hover { border-color: #bdaa76; background: #fcf6e5; } }
+@media (hover:hover) and (pointer:fine) { .smart-compass__submit:not(:disabled):hover { background: #24573e; transform: translateY(-1px); } .smart-compass__shortcuts a:hover { border-color: #bdaa76; background: #fcf6e5; } }
 @media (max-width: 760px) {
   .smart-compass { margin-top: 20px; padding: 15px; border-radius: 22px; box-shadow: 0 8px 24px #173b3109; }
   .smart-compass__heading { grid-template-columns: 42px minmax(0,1fr); gap: 10px; padding-bottom: 13px; }
@@ -76,7 +76,7 @@
   .smart-compass__submit b { width: 18px; height: 18px; background: none; }
   .smart-compass__shortcuts { margin-top: 12px; gap: 4px; }
   .smart-compass__shortcuts > span { display: none; }
-  .smart-compass__shortcuts button { min-height: 42px; padding-inline: 14px; }
+  .smart-compass__shortcuts a { min-height: 42px; padding-inline: 14px; }
   .smart-compass__clear { width: 40px; height: 40px; flex-basis: 40px; }
   .smart-compass__recent { margin-top: 6px; }
   .smart-compass__recent summary { min-height: 40px; }
@@ -142,7 +142,7 @@
 .smart-compass--hero .smart-compass__heading { grid-template-columns: 42px minmax(0,1fr); }
 .smart-compass--hero .smart-compass__heading span { display:none; }
 .smart-compass .smart-compass__shortcuts { margin-top: 10px; }
-.smart-compass .smart-compass__shortcuts button { min-height:44px; padding-inline:13px; }
+.smart-compass .smart-compass__shortcuts a { min-height:44px; padding-inline:13px; }
 .smart-compass .smart-compass__shortcuts > div { padding-bottom: 1px; }
 .smart-compass .smart-compass__recent summary { min-height:44px; color:#435d4d; }
 .smart-compass .smart-compass__recent button { min-height:44px; overflow-wrap:anywhere; }

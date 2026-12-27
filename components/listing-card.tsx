@@ -29,7 +29,9 @@ export function ListingCard({ listing, compact = false, showContact = false }: {
     <article data-analytics-listing-id={listing.id} className={`listing-card listing-card--${listing.category}${compact ? ' listing-card--compact' : ''} ${styles.card}`}>
       {listing.category !== 'emergency' && <FavoriteButton listingId={listing.id} variant="card" />}
 
-      <Link prefetch={false} href={`/listing/${listing.slug}`} className="listing-card__media" aria-label={`عرض ${listing.title}`}>
+      <Link prefetch={false} href={`/listing/${listing.slug}`} className="listing-card__media"
+        data-poster={image.kind === 'illustrative' && image.src.startsWith('/images/activities/') ? true : undefined}
+        aria-label={`عرض ${listing.title}`}>
         <Image unoptimized={image.src.startsWith('/api/')} src={image.src} alt={image.alt} fill sizes={compact ? '(max-width: 620px) 100vw, 360px' : '(max-width: 620px) 100vw, (max-width: 1100px) 50vw, 360px'} />
         <span className="directory-media__shade" aria-hidden="true" />
         <span className="directory-media__label">{image.label}</span>

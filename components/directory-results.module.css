@@ -158,3 +158,99 @@
   .toggle button { padding-inline: 7px; gap: 4px; }
   .toggle svg { width: 15px; }
 }
+
+@media (max-width: 760px) {
+  .toolbar { margin-bottom: 10px; }
+  .toggle { background: #e7efeb; border: 0; border-radius: 16px; }
+  .toggle button { min-height: 44px; color: #34604f; }
+  .toggle [aria-pressed=true] { background: #fff; color: #006248; box-shadow: 0 1px 5px #0e392411; }
+  .results[data-view] :global(.listing-grid .listing-card) {
+    border-radius: 20px;
+    padding: 15px;
+    border: 1px solid #dfe9e4;
+    background: white;
+    box-shadow: 0 3px 12px #163f3106;
+  }
+  .results[data-view=cards] :global(.listing-card .listing-card__media) {
+    margin: -15px -15px 14px;
+    height: clamp(145px, 42vw, 220px);
+  }
+  /* These illustrated posters already have a title printed near the lower edge. */
+  .results[data-view=cards] :global(.listing-card .listing-card__media[data-poster]) { height: clamp(118px, 38vw, 218px); }
+  .results[data-view=cards] :global(.listing-card .listing-card__media[data-poster] img) { object-position: center top; }
+  .results[data-view=quick] :global(.listing-grid) { gap: 13px; }
+  /* In the short view the name and village sit next to the icon.
+     Let the address and specialty use the full width below them. */
+  .results[data-view=quick] :global(.listing-grid .listing-card) { display: flex; flex-direction: column; }
+  .results[data-view=quick] :global(.listing-card .listing-card__top) { display: contents; }
+  .results[data-view=quick] :global(.listing-card .listing-card__top h3) {
+    order: -3;
+    padding-inline: 56px 43px;
+    margin: 0;
+    min-height: 0;
+  }
+  .results[data-view=quick] :global(.listing-card .listing-card__meta) {
+    order: -2;
+    padding-inline: 56px 42px;
+    margin: 0 0 10px;
+    min-height: 23px;
+  }
+  .results[data-view=quick] :global(.listing-card .listing-card__meta > span:first-child) {
+    display: flex;
+    gap: 3px;
+    align-items: center;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #527160;
+  }
+  .results[data-view=quick] :global(.listing-card .listing-card__meta > span:first-child)::before {
+    content: '';
+    width: 15px;
+    height: 15px;
+    flex: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23097b59' stroke-width='1.8'%3E%3Cpath d='M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z'/%3E%3Ccircle cx='12' cy='10' r='2.6'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  .results[data-view=quick] :global(.listing-card .listing-card__header) { order: -1; padding: 0; margin-bottom: 3px; }
+  .results[data-view=quick] :global(.listing-card .listing-card__identity) { padding: 0; }
+  .results[data-view=quick] :global(.listing-card__header .category-visual) { inset-inline-start: 14px; top: 16px; box-shadow: none; }
+  .results[data-view=quick] :global(.listing-card .listing-card__specialty) { color: #855c20; }
+  .results[data-view] :global(.listing-card .listing-card__actions) { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .results[data-view] :global(.listing-card .listing-card__actions .button) {
+    flex: 1 1 auto;
+    width: auto;
+    padding: 7px 6px;
+    min-height: 46px;
+    border: none;
+    gap: 5px;
+    border-radius: 14px;
+    color: #245343;
+    background: #ecf3ef;
+    box-shadow: none;
+  }
+  .results[data-view] :global(.listing-card .listing-card__actions .button[href^="tel:"]) { color: white; background: #09674e; }
+  .results[data-view] :global(.listing-card .listing-card__actions .button:has([data-contact-icon=whatsapp])) { color: #05623b; background: #dbf6e7; }
+  .results[data-view] :global(.listing-card .listing-card__actions .button:has([data-contact-icon=map])) { color: #734d11; background: #fff1d4; }
+  .results[data-view] :global(.listing-card .listing-card__actions [data-contact-icon]) {
+    flex-basis: 21px;
+    width: 21px;
+    height: 21px;
+    color: inherit;
+    background: none;
+    border: none;
+    box-shadow: none;
+  }
+  .results[data-view] :global(.listing-card .listing-card__actions [data-contact-icon] svg) { width: 20px; height: 20px; }
+  .results[data-view] :global(.listing-card .listing-card__actions:has(a:nth-child(4))) {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+  .results[data-view] :global(.listing-card .listing-card__actions a:active) { filter: brightness(.92); }
+}
+@media (max-width: 365px) {
+  .results[data-view] :global(.listing-card .listing-card__actions:has(a:nth-child(3)):not(:has(a:nth-child(4)))) {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+  .results[data-view] :global(.listing-card .listing-card__actions a:first-child:nth-last-child(3)) { grid-column: 1 / -1; }
+}

@@ -18,6 +18,7 @@ import { UpdatesTicker } from '@/components/updates-ticker';
 import { homeFaq } from '@/lib/faq';
 import { blogArticles } from '@/lib/blog-published';
 import { siteConfig } from '@/lib/site';
+import { directorySections } from '@/lib/directory-sections';
 import { imageForCategory } from '@/lib/directory-images';
 import { getPublicDirectoryListings } from '@/lib/public-directory';
 import styles from './home-atlas.module.css';
@@ -30,6 +31,7 @@ export const metadata: Metadata = {
 
 export default async function HomePage() {
   const allListings = await getPublicDirectoryListings();
+  const sections = directorySections(allListings);
   const featured = allListings
     .filter((item) => item.sourceStatus === 'google_verified')
     .slice(0, 6);
@@ -99,7 +101,7 @@ export default async function HomePage() {
             <p>دوّر على خدمة في قريتك، واتصل بصاحبها أو شوف مكانها على الخريطة.</p>
           </div>
           <div className="us-hero__search">
-            <SmartLocalCompass villages={villages.filter((village) => village.name !== 'مركز العسيرات').map(({ name, slug }) => ({ name, slug }))} />
+            <SmartLocalCompass sections={sections} villages={villages.filter((village) => village.name !== 'مركز العسيرات').map(({ name, slug }) => ({ name, slug }))} />
             <nav className={styles.quick} aria-label="خدمات أهل العسيرات">
               <h2>من بلدنا</h2>
               <Link prefetch={false} href="/news#latest-news"><Image className={styles.routeImage} src="/images/directory/blog-landmarks.webp" alt="" fill sizes="(max-width: 760px) 32vw, 1px" /><HomeRouteIcon kind="news" /><span>الأخبار</span></Link>
@@ -115,7 +117,10 @@ export default async function HomePage() {
           </div>
           <aside className={`us-place ${styles.postcard}`} aria-label="العسيرات، محافظة سوهاج">
             <div className={styles.postcardPhoto}>
-              <Image src="/images/directory/hero-al-osairat.webp" alt="مشهد تعبيري لحقول وقرى العسيرات عند الشروق" fill preload sizes="(max-width: 760px) 100vw, (max-width: 1100px) 40vw, 490px" />
+              <picture>
+                <source media="(max-width: 760px)" srcSet="/images/directory/nile-evening.svg" />
+                <Image src="/images/directory/hero-al-osairat.webp" alt="مشهد تعبيري للنيل وقرى الصعيد" fill loading="eager" fetchPriority="high" sizes="(max-width: 1100px) 40vw, 490px" />
+              </picture>
               <div className={styles.postcardTop}><span>من قلب الصعيد</span><small>صورة تعبيرية</small></div>
               <div className={styles.postcardStamp} aria-hidden="true"><BrandMark /><span>العسيرات<br /><small>سوهاج · مصر</small></span></div>
               <div className={styles.postcardCaption}><span>هنا جذورنا، وهنا حكايتنا</span><strong>بلد لها روح.</strong><p>وحكاية في كل طريق.</p></div>
@@ -142,8 +147,8 @@ export default async function HomePage() {
           <Link prefetch={false} href="/directory" className="text-link text-link--arrow">عرض الدليل بالكامل <b aria-hidden="true">←</b></Link>
         </div>
         <div className="category-grid category-grid--editorial">
-          {categories.map((category) => {
-            const count = allListings.filter((item) => item.category === category.id).length;
+          {categories.map((category, index) => {
+            const count = sections[index].totals.all;
             const categoryImage = category.id === 'pharmacies'
               ? { src: '/images/directory/blog-health-services.webp', alt: 'مشهد تعبيري لصيدلانية تستقبل أحد أهل القرية وسط أرفف الدواء' }
               : imageForCategory(category.id);

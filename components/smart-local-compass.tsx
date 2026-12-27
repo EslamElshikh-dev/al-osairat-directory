@@ -1,7 +1,9 @@
 'use client';
 
-import Link from 'next/link';
+import Link, { useLinkStatus } from 'next/link';
 import { ActionIcon } from './action-icon';
+import { SectionPicker } from './section-picker';
+import type { DirectorySections } from '@/lib/directory-sections';
 import { NeedIcon, quickNeeds } from './need-icon';
 import { markSearchIntent, recordSuggestion, safeAnalyticsTerm, type SuggestionScope } from '@/lib/operational-analytics';
 import { useRouter } from 'next/navigation';
@@ -65,14 +67,21 @@ function glyphForKind(kind: SearchItem['kind']) {
   return '↗';
 }
 
+function ShortcutProgress() {
+  const { pending } = useLinkStatus();
+  return pending ? <span role="status" className="smart-compass__pending"><span className="sr-only">جاري البحث</span></span> : null;
+}
+
 export function SmartLocalCompass({
   villages,
+  sections,
   initialQuery = '',
   initialVillage = 'all',
   contact: initialContact = 'all',
   variant = 'hero',
 }: {
   villages: VillageOption[];
+  sections?: DirectorySections;
   initialQuery?: string;
   initialVillage?: string;
   contact?: 'all' | 'call' | 'whatsapp' | 'map';
@@ -204,14 +213,17 @@ export function SmartLocalCompass({
     setError('');
   }
 
-  function chooseShortcut(nextQuery: string, trusted: boolean, nextVillage = village) {
+  function shortcutHref(nextQuery: string, nextVillage = village) {
     const params = new URLSearchParams({ q: nextQuery });
     if (nextVillage !== 'all') params.set('village', nextVillage);
     if (contact !== 'all') params.set('contact', contact);
+    return '/directory?' + params.toString() + '#reach-options';
+  }
+
+  function rememberShortcut(nextQuery: string, trusted: boolean, nextVillage = village) {
     rememberSearch(nextQuery, nextVillage);
     setFocused(false);
-    markSearchIntent('/directory?' + params.toString(), trusted);
-    router.push('/directory?' + params.toString() + '#reach-options');
+    markSearchIntent(shortcutHref(nextQuery, nextVillage), trusted);
   }
 
   return (
@@ -316,7 +328,8 @@ export function SmartLocalCompass({
           {ways.map(([value, label]) => (
             <label key={value}>
               <input type="radio" name="contact" value={value} checked={contact === value}
-                onChange={() => { resetSuggestions(); setContact(value); }} />
+                onChange={() => { resetSuggestions(); setContact(value); }}
+                onClick={(event) => { if (event.detail > 0) setShowWays(false); }} />
               {value !== 'all' && <ActionIcon name={value} />}
               {label}
             </label>
@@ -324,17 +337,28 @@ export function SmartLocalCompass({
         </fieldset>
       </form>
 
+      {variant === 'hero' && sections && (
+        <SectionPicker
+          sections={sections}
+          village={village}
+          contact={contact}
+          scopeLabel={[villageLabel(village), contact !== 'all' && ways.find(([value]) => value === contact)?.[1]].filter(Boolean).join(' · ')}
+          reset={() => { resetSuggestions(); setVillage('all'); setContact('all'); setShowWays(false); }}
+        />
+      )}
       <div className="smart-compass__shortcuts">
-        {variant === 'hero' && <header className="smart-compass__shortcuts-heading">
-          <h2>خدمات سريعة</h2>
-          <a href="#services">كل الأقسام <ActionIcon name="arrow" /></a>
-        </header>}
         <div>
           {quickNeeds.map(([key, need]) => (
-            <button key={key} type="button" onClick={(event) => chooseShortcut(need, event.nativeEvent.isTrusted)}>
+            <Link key={key} prefetch={false} rel="nofollow" href={shortcutHref(need)}
+              onClick={event => {
+                if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+                  rememberShortcut(need, event.nativeEvent.isTrusted);
+                }
+              }}>
               {variant === 'hero' && <NeedIcon kind={key} />}
               {need}
-            </button>
+              <ShortcutProgress />
+            </Link>
           ))}
         </div>
       </div>
@@ -347,7 +371,10 @@ export function SmartLocalCompass({
               <button
                 key={`${item.query}-${item.village}`}
                 type="button"
-                onClick={(event) => chooseShortcut(item.query, event.nativeEvent.isTrusted, item.village)}
+                onClick={(event) => {
+                  rememberShortcut(item.query, event.nativeEvent.isTrusted, item.village);
+                  router.push(shortcutHref(item.query, item.village));
+                }}
               >
                 <strong>{item.query}</strong>
                 <small>{villageLabel(item.village)}</small>

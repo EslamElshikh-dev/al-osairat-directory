@@ -414,6 +414,15 @@ export interface DirectoryQueryResult {
   to: number;
 }
 
+export function listingAvailability(listing: DirectoryListing): Record<DirectoryContact, boolean> {
+  return {
+    all: true,
+    call: Boolean(phoneHref(listing.phone)),
+    whatsapp: Boolean(whatsappHref(listing)),
+    map: hasListingMap(listing),
+  };
+}
+
 export function queryDirectoryListings(
   allListings: DirectoryListing[],
   options: DirectoryQueryOptions = {},
@@ -455,12 +464,7 @@ export function queryDirectoryListings(
     const rank = specialty ? specialtyRank(listing, specialty, rawQuery)
       : query ? Math.max(inPlace ? 18 : 0, directorySearchRelevance(listing, query)) : 0;
     if (query && !rank) continue;
-    const available = {
-      all: true,
-      call: Boolean(phoneHref(listing.phone)),
-      whatsapp: Boolean(whatsappHref(listing)),
-      map: hasListingMap(listing),
-    };
+    const available = listingAvailability(listing);
     for (const { value } of contactOptions) if (available[value]) counts[value]++;
     if (available[contact]) ranked.push({ listing, rank });
   }
