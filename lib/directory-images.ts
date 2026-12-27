@@ -1,4 +1,5 @@
-import { businessImagePathPattern, businessImageUrl } from './business-images';
+import { BUSINESS_IMAGE_LIMIT, businessImagePathPattern, businessImageUrl } from './business-images';
+import { latestScanImageForListing } from './latest-scan-images';
 import type { DirectoryCategory, DirectoryListing } from './types';
 import activityImageManifest from './data/activity-image-manifest.json';
 
@@ -28,6 +29,7 @@ const directoryImages: Record<DirectoryCategory, DirectoryImage> = {
 
 type ListingImage = {
   src: string;
+  source?: string;
   sourceKind?: 'owner_photo';
 };
 
@@ -127,4 +129,23 @@ export function imageForListing(listing: Pick<DirectoryListing, 'id' | 'category
   }
   const image = imageForCategory(listing.category);
   return { ...image, alt: `صورة تعبيرية عن ${listing.subCategory || image.alt} - ${listing.title}` };
+}
+
+/** Only published uploads belong in an owner's album. Keep category art out of it. */
+export function listingGallery(listing: Pick<DirectoryListing, 'id' | 'category' | 'title' | 'subCategory' | 'imagePaths'>): DirectoryImage[] {
+  const paths = [...new Set(listing.imagePaths)].filter(path => businessImagePathPattern.test(path)).slice(0, BUSINESS_IMAGE_LIMIT);
+  if (paths.length) return paths.map((path, index) => ({
+    src: businessImageUrl(path),
+    alt: `${listing.title} — صورة ${(index + 1).toLocaleString('ar-EG')} من صاحب النشاط`,
+    kind: 'sourced',
+    label: 'صورة من صاحب النشاط',
+  }));
+
+  const cover = latestScanImageForListing(listing) || imageForListing(listing);
+  const entry = listingImages[listing.id];
+  // Prefer the original public image over a result card with the name baked in.
+  if (entry?.src === cover.src && entry.source && /^(activity-sources|directory)\/[\w-]+\.webp$/.test(entry.source)) {
+    return [{ ...cover, src: `/images/${entry.source}`, label: cover.kind === 'sourced' ? 'من ملف النشاط على خرائط Google' : 'صورة تعبيرية' }];
+  }
+  return [cover];
 }

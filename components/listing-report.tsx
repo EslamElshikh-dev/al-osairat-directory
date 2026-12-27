@@ -18,9 +18,9 @@ const reportOptions: Array<{ value: ReportType; label: string }> = [
   { value: 'other', label: 'مشكلة أخرى' },
 ];
 
-export function ListingReport({ listingId, listingTitle, missingPhone, missingMap }: { listingId: string; listingTitle: string; missingPhone: boolean; missingMap: boolean }) {
+export function ListingReport({ listingId, listingTitle, missingPhone, missingMap, addressFirst = false }: { listingId: string; listingTitle: string; missingPhone: boolean; missingMap: boolean; addressFirst?: boolean }) {
   const [open, setOpen] = useState(false);
-  const [reportType, setReportType] = useState<ReportType>(missingPhone ? 'phone' : missingMap ? 'location' : 'wrong_info');
+  const [reportType, setReportType] = useState<ReportType>(addressFirst ? 'location' : missingPhone ? 'phone' : missingMap ? 'location' : 'wrong_info');
   const [details, setDetails] = useState('');
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
@@ -95,7 +95,7 @@ export function ListingReport({ listingId, listingTitle, missingPhone, missingMa
       >
         <span aria-hidden="true">!</span>
         <span>
-          <strong>{missingPhone ? 'تعرف رقم النشاط؟' : missingMap ? 'تعرف موقع النشاط على الخريطة؟' : 'وجدت معلومة غير صحيحة؟'}</strong>
+          <strong>{addressFirst ? 'تعرف عنوان النشاط؟' : missingPhone ? 'تعرف رقم النشاط؟' : missingMap ? 'تعرف موقع النشاط على الخريطة؟' : 'وجدت معلومة غير صحيحة؟'}</strong>
           <small>اقترح إضافة أو تصحيحًا للمراجعة</small>
         </span>
         <b aria-hidden="true">{open ? '−' : '+'}</b>

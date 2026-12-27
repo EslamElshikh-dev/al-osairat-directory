@@ -668,26 +668,6 @@
   #directory-results [data-directory-results] { margin-block: 0; }
   #directory-results [data-directory-results] button[aria-pressed] { padding-inline: clamp(7px,2.5vw,15px); font-size: var(--phone-caption); font-weight: 600; }
   #directory-results [data-directory-results] > div:first-child > h2 { font-size: var(--phone-label); font-weight: 600; }
-
-  .interior-redesign .detail-hero .detail-hero__premium-grid { padding-block: 17px 22px; gap: 20px; }
-  .detail-hero--premium .detail-hero__content .breadcrumbs { margin-bottom: 11px; }
-  .detail-hero--premium .detail-hero__content .detail-hero__identity { margin-block: 0 10px; }
-  .detail-hero--premium .detail-hero__content .detail-actions--hero {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0,1fr));
-    margin-block: 14px 0;
-    gap: 9px;
-  }
-  .detail-hero--premium .detail-actions--hero > :is(a,button) {
-    padding: 7px;
-    min-width: 0;
-    min-height: 49px;
-    border-radius: 14px;
-    font-weight: 600;
-    line-height: 1.55;
-  }
-  .detail-hero--premium .detail-actions--hero > button { align-self: stretch; height: auto; }
-  .detail-hero--premium .detail-actions--hero > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 
 @media (max-width: 760px) {
@@ -821,19 +801,6 @@
   #directory-results .empty-state strong { font: 640 1.125rem/1.55 var(--phone-type); }
   #directory-results .empty-state .button { font-size: var(--phone-label); border-radius: 14px; }
   #directory-results .detail-actions--pagination :is(a,button,span) { font-size: var(--phone-label); }
-  #main-content .detail-hero--premium { background: linear-gradient(165deg,#083e37 15%,#0f584c 90%); }
-  #main-content .detail-hero__content .detail-hero__identity { gap: 11px; align-items: center; }
-  #main-content .detail-hero__identity .category-visual { width: 54px; height: 54px; border-radius: 18px; }
-  #main-content .detail-hero__identity :is(.detail-hero__scope,.eyebrow) { font: 500 .9375rem/1.65 var(--phone-type); }
-  #main-content .detail-hero .detail-hero__content h1 { font-size: clamp(1.3125rem, .81rem + 2.5vw, 1.8125rem); text-wrap: pretty; }
-  #main-content .detail-hero__content > p { font-size: 1rem; line-height: 1.75; }
-  #main-content .detail-hero .detail-actions--hero > :is(a,button) { font-size: .9375rem; font-weight: 560; min-width: 0; gap: 6px; }
-  #main-content .detail-hero .detail-actions--hero :is([data-contact-icon],svg) { width: 22px; height: 22px; flex: none; }
-  #main-content .detail-hero__summary { border-radius: 21px; box-shadow: none; }
-  #main-content .detail-hero__summary :is(small,.catalog-hero__summary-label) { font-size: var(--phone-caption); }
-}
-@media (max-width: 359px) {
-  #main-content .detail-hero .detail-actions--hero > :is(a,button) { font-size: .875rem; padding-inline: 4px; }
 }
 
 .directory-category-chip__grid, .emergency-card__phone { display: none; }
@@ -844,14 +811,6 @@
   #directory-results .explorer__toolbar-heading strong { font-family: var(--phone-type); font-weight: 560; }
   #directory-results .explorer__toolbar-shell { border-radius: 19px; box-shadow: 0 4px 12px #133c2c08; }
   #directory-results [data-directory-results] button[aria-pressed] { font-weight: 520; }
-  #main-content .detail-hero .favorite-control--hero { display: grid; min-width: 0; }
-  #main-content .detail-hero .favorite-control--hero button {
-    height: auto; min-height: 49px; padding: 6px 4px; font-size: .875rem;
-    gap: 5px; line-height: 1.5; font-weight: 500; border-radius: 14px;
-  }
-  #main-content .detail-hero__content .breadcrumbs :is(span,a) { color: #d5e8dd; font-weight: 450; }
-  #main-content .detail-hero .favorite-control--hero svg { width: 19px; height: 19px; }
-  #main-content .detail-hero .detail-actions--hero > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 
   /* Keep local search, village links and direct dial actions within easy reach. */
   #main-content :is(.geo-hero,.village-hero,.localities-hero,.community-activity-hero,.community-members-hero) {
