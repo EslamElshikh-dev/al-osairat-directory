@@ -25,3 +25,28 @@ test('general RSS keeps actual vacancies and drops false matches observed on the
   assert.ok(isPublicJob({ ...offer, origin: 'community', title: 'مدرس رياضيات' }));
   assert.ok(isPublicJob({ ...offer, kind: 'seeker', title: 'أبحث عن عمل' }));
 });
+
+test('reports and career guides are not active vacancies; real hiring stays visible', () => {
+  const offer = { origin: 'external', kind: 'offer', field: 'وظائف محلية' };
+  for (const title of [
+    'جامعة سوهاج تستضيف أكبر تجمع للقطاع الزراعي شركات ومؤسسات دولية و450 فرصة عمل وتدريب - جامعة سوهاج',
+    '30 ورشة و147 متدربًا.. مجمع الصناعات الحرفية بسوهاج يحوّل نجوع بني واصل إلى خلية إنتاج ويوفر فرص عمل للشباب - القاهرة 24',
+    'وظائف البنوك في سوهاج: الفروع والخطوات',
+  ]) {
+    assert.equal(isVacancyHeadline(title), false, title);
+    assert.equal(isPublicJob({ ...offer, title }), false, title);
+  }
+  for (const title of [
+    '70 فرصة عمل للمهندسين بسوهاج.. تعرّف على التخصصات المطلوبة وشروط ورابط التقديم - تحيا مصر',
+    'مجمع الصناعات الحرفية يعلن عن حاجته إلى مهندسين ويوفر فرص عمل بسوهاج',
+    'جامعة سوهاج تستضيف تجمع للتوظيف وتعلن عن حاجتها لموظفين للعمل في سوهاج',
+  ]) assert.equal(isVacancyHeadline(title), true, title);
+  assert.ok(isPublicJob({ ...offer, field: 'وظائف محافظة سوهاج', title: 'مندوب توزيع وتسويق' }));
+});
+
+test('a literal job fair does not hide explicit employer recruitment for a role', () => {
+  assert.equal(isVacancyHeadline('شركة بسوهاج تعلن عن حاجتها إلى مهندسين خلال ملتقى التوظيف'), true);
+  assert.equal(isVacancyHeadline('اختتام ملتقى التوظيف بسوهاج وعرض 450 فرصة عمل وتدريب'), false);
+  assert.equal(isVacancyHeadline('اختتام ملتقى التوظيف وشركة بسوهاج تعلن عن حاجتها إلى مهندسين'), false);
+  assert.equal(isVacancyHeadline('ملتقى التوظيف في سوهاج يعلن عن وظائف شاغرة'), false);
+});

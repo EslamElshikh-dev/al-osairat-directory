@@ -26,8 +26,22 @@ export function isVacancyHeadline(title: string) {
   // News about bodily functions and coverage of employment fairs can contain
   // both “وظائف” and “فرص عمل” without an offer that readers can apply for.
   if (/(?:يستعيد|تستعيد|استعاده|استعاد|استعادت|تحسين|استرجاع|استرداد|ضعف|خلل|فحص|تحاليل|تراجع) (?:ال)?وظائف|وظائف (?:وجمال|الاسنان|القلب|المخ|الكليتين|الرئتين|الاعضاء|الغده|الكبد|الدماغ)(?: |$)/u.test(text)) return false;
-  if (/(?:ملتقي|معرض|ندوه|مؤتمر) (?:ال)?توظيف/u.test(text)) return false;
-  const hiring = /(?:^| )(?:فتح باب (?:التوظيف|التعيين)|تعلن عن حاجتها|يعلن عن حاجته|تطلب للتعيين|مطلوب(?:ه|ين|ون)? (?:للتعيين|للعمل)|شواغر|وظائف شاغره|وظائف خاليه|وظيفه شاغره)(?: |$)/u.test(text);
+  // A fair announcement/recap is not a vacancy. A concrete employer's
+  // present-tense recruitment for a specified role can still be an open job.
+  if (/(?:ملتقي|معرض|ندوه|مؤتمر) (?:ال)?توظيف/u.test(text)) {
+    const concludedFair = /(?:اختتام|ختام|اختتم|اختتمت|انتهاء|انتهي|انتهت|اسدل الستار) .{0,65}(?:ملتقي|معرض|ندوه|مؤتمر) (?:ال)?توظيف/u.test(text);
+    const concreteEmployerRecruitment = /(?:شركه|مصنع|مؤسسه|مستشفي|بنك|مدرسه|جامعه) .{1,70}(?:تعلن عن حاجتها|يعلن عن حاجته|تطلب للتعيين) (?:الي |ل)?(?:عدد )?(?:[\p{N}]+ )?(?:مهندس|محاسب|موظف|موظفين|فني|عامل|سائق|مندوب|ممرض|طبيب|صيدل|مدرس|معلم|مشرف|اخصائي|مطور|مصمم|نجار|كهربائي|سباك)/u.test(text);
+    if (concludedFair || !concreteEmployerRecruitment) return false;
+  }
+  // A report about a finished event, a development project's projected jobs or
+  // a career guide is not a vacancy. Keep explicit recruitment/application
+  // evidence as an override, so a new call for applicants is not suppressed.
+  const recruitmentEvidence = /(?:فتح باب (?:التقديم|التوظيف|التعيين)|تعلن عن حاجتها|يعلن عن حاجته|شواغر|وظائف (?:شاغره|خاليه)|مطلوب(?:ه|ين|ون)? .{1,55} (?:للعمل|للتعيين)|(?:موعد|اخر موعد|رابط|شروط) (?:ال)?تقديم|التقديم حتى)(?: |$)/u.test(text);
+  const eventReport = /(?:تستضيف|يستضيف|استضافت|استضاف|اختتام|ختام|شهدت|شهد) .{0,80}(?:تجمع|ملتقي|معرض|ندوه|مؤتمر) .{0,140}(?:فرصه عمل|فرص عمل|وظائف)/u.test(text);
+  const developmentReport = /(?:مجمع|مشروع|مبادره|ورش(?:ه)?|متدرب(?:ا|ون|ين)?) .{0,120}(?:يوفر|توفر|وفرت|وفر|يتيح|تتيح) (?:فرصه عمل|فرص عمل)(?: |$)/u.test(text);
+  const careerGuide = /^(?:وظائف|وظيفه) .{1,100}(?:الفروع والخطوات|خطوات التقديم|كيفيه التقديم|دليل التقديم|نصائح للتقديم)(?: |$)/u.test(text);
+  if (!recruitmentEvidence && (eventReport || developmentReport || careerGuide)) return false;
+  const hiring = /(?:^| )و?(?:فتح باب (?:التوظيف|التعيين)|تعلن عن حاجتها|يعلن عن حاجته|تطلب للتعيين|مطلوب(?:ه|ين|ون)? (?:للتعيين|للعمل)|شواغر|وظائف شاغره|وظائف خاليه|وظيفه شاغره)(?: |$)/u.test(text);
   if (hiring) return true;
   if (/(?:^| )مطلوب(?:ه|ين|ون)? .{1,55} (?:للعمل|للتعيين)(?: |$)/u.test(text)) return true;
   if (/خطه |يستهدف|توفير فرص عمل|خلق فرص عمل|انضمام|دوره تدريبيه|منحه دراسيه/u.test(text)) return false;
