@@ -26,7 +26,13 @@ export function isVacancyHeadline(title: string) {
   // News about bodily functions and coverage of employment fairs can contain
   // both “وظائف” and “فرص عمل” without an offer that readers can apply for.
   if (/(?:يستعيد|تستعيد|استعاده|استعاد|استعادت|تحسين|استرجاع|استرداد|ضعف|خلل|فحص|تحاليل|تراجع) (?:ال)?وظائف|وظائف (?:وجمال|الاسنان|القلب|المخ|الكليتين|الرئتين|الاعضاء|الغده|الكبد|الدماغ)(?: |$)/u.test(text)) return false;
-  if (/(?:ملتقي|معرض|ندوه|مؤتمر) (?:ال)?توظيف/u.test(text)) return false;
+  // A fair announcement/recap is not a vacancy. A concrete employer's
+  // present-tense recruitment for a specified role can still be an open job.
+  if (/(?:ملتقي|معرض|ندوه|مؤتمر) (?:ال)?توظيف/u.test(text)) {
+    const concludedFair = /(?:اختتام|ختام|اختتم|اختتمت|انتهاء|انتهي|انتهت|اسدل الستار) .{0,65}(?:ملتقي|معرض|ندوه|مؤتمر) (?:ال)?توظيف/u.test(text);
+    const concreteEmployerRecruitment = /(?:شركه|مصنع|مؤسسه|مستشفي|بنك|مدرسه|جامعه) .{1,70}(?:تعلن عن حاجتها|يعلن عن حاجته|تطلب للتعيين) (?:الي |ل)?(?:عدد )?(?:[\p{N}]+ )?(?:مهندس|محاسب|موظف|موظفين|فني|عامل|سائق|مندوب|ممرض|طبيب|صيدل|مدرس|معلم|مشرف|اخصائي|مطور|مصمم|نجار|كهربائي|سباك)/u.test(text);
+    if (concludedFair || !concreteEmployerRecruitment) return false;
+  }
   // A report about a finished event, a development project's projected jobs or
   // a career guide is not a vacancy. Keep explicit recruitment/application
   // evidence as an override, so a new call for applicants is not suppressed.
