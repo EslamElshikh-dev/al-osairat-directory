@@ -43,3 +43,10 @@ test('reports and career guides are not active vacancies; real hiring stays visi
   ]) assert.equal(isVacancyHeadline(title), true, title);
   assert.ok(isPublicJob({ ...offer, field: 'وظائف محافظة سوهاج', title: 'مندوب توزيع وتسويق' }));
 });
+
+test('a literal job fair does not hide explicit employer recruitment for a role', () => {
+  assert.equal(isVacancyHeadline('شركة بسوهاج تعلن عن حاجتها إلى مهندسين خلال ملتقى التوظيف'), true);
+  assert.equal(isVacancyHeadline('اختتام ملتقى التوظيف بسوهاج وعرض 450 فرصة عمل وتدريب'), false);
+  assert.equal(isVacancyHeadline('اختتام ملتقى التوظيف وشركة بسوهاج تعلن عن حاجتها إلى مهندسين'), false);
+  assert.equal(isVacancyHeadline('ملتقى التوظيف في سوهاج يعلن عن وظائف شاغرة'), false);
+});
