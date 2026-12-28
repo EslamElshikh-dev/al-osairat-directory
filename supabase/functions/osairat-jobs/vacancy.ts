@@ -27,7 +27,15 @@ export function isVacancyHeadline(title: string) {
   // both “وظائف” and “فرص عمل” without an offer that readers can apply for.
   if (/(?:يستعيد|تستعيد|استعاده|استعاد|استعادت|تحسين|استرجاع|استرداد|ضعف|خلل|فحص|تحاليل|تراجع) (?:ال)?وظائف|وظائف (?:وجمال|الاسنان|القلب|المخ|الكليتين|الرئتين|الاعضاء|الغده|الكبد|الدماغ)(?: |$)/u.test(text)) return false;
   if (/(?:ملتقي|معرض|ندوه|مؤتمر) (?:ال)?توظيف/u.test(text)) return false;
-  const hiring = /(?:^| )(?:فتح باب (?:التوظيف|التعيين)|تعلن عن حاجتها|يعلن عن حاجته|تطلب للتعيين|مطلوب(?:ه|ين|ون)? (?:للتعيين|للعمل)|شواغر|وظائف شاغره|وظائف خاليه|وظيفه شاغره)(?: |$)/u.test(text);
+  // A report about a finished event, a development project's projected jobs or
+  // a career guide is not a vacancy. Keep explicit recruitment/application
+  // evidence as an override, so a new call for applicants is not suppressed.
+  const recruitmentEvidence = /(?:فتح باب (?:التقديم|التوظيف|التعيين)|تعلن عن حاجتها|يعلن عن حاجته|شواغر|وظائف (?:شاغره|خاليه)|مطلوب(?:ه|ين|ون)? .{1,55} (?:للعمل|للتعيين)|(?:موعد|اخر موعد|رابط|شروط) (?:ال)?تقديم|التقديم حتى)(?: |$)/u.test(text);
+  const eventReport = /(?:تستضيف|يستضيف|استضافت|استضاف|اختتام|ختام|شهدت|شهد) .{0,80}(?:تجمع|ملتقي|معرض|ندوه|مؤتمر) .{0,140}(?:فرصه عمل|فرص عمل|وظائف)/u.test(text);
+  const developmentReport = /(?:مجمع|مشروع|مبادره|ورش(?:ه)?|متدرب(?:ا|ون|ين)?) .{0,120}(?:يوفر|توفر|وفرت|وفر|يتيح|تتيح) (?:فرصه عمل|فرص عمل)(?: |$)/u.test(text);
+  const careerGuide = /^(?:وظائف|وظيفه) .{1,100}(?:الفروع والخطوات|خطوات التقديم|كيفيه التقديم|دليل التقديم|نصائح للتقديم)(?: |$)/u.test(text);
+  if (!recruitmentEvidence && (eventReport || developmentReport || careerGuide)) return false;
+  const hiring = /(?:^| )و?(?:فتح باب (?:التوظيف|التعيين)|تعلن عن حاجتها|يعلن عن حاجته|تطلب للتعيين|مطلوب(?:ه|ين|ون)? (?:للتعيين|للعمل)|شواغر|وظائف شاغره|وظائف خاليه|وظيفه شاغره)(?: |$)/u.test(text);
   if (hiring) return true;
   if (/(?:^| )مطلوب(?:ه|ين|ون)? .{1,55} (?:للعمل|للتعيين)(?: |$)/u.test(text)) return true;
   if (/خطه |يستهدف|توفير فرص عمل|خلق فرص عمل|انضمام|دوره تدريبيه|منحه دراسيه/u.test(text)) return false;
