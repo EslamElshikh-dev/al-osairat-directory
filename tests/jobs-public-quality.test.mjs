@@ -50,3 +50,28 @@ test('a literal job fair does not hide explicit employer recruitment for a role'
   assert.equal(isVacancyHeadline('اختتام ملتقى التوظيف وشركة بسوهاج تعلن عن حاجتها إلى مهندسين'), false);
   assert.equal(isVacancyHeadline('ملتقى التوظيف في سوهاج يعلن عن وظائف شاغرة'), false);
 });
+
+test('retrospective labour reports do not become open jobs', () => {
+  const offer = { origin: 'external', kind: 'offer', field: 'وظائف محلية' };
+  for (const title of [
+    '9 آلاف و789 فرصة عمل.. حصاد مديرية العمل بسوهاج خلال 2026 بالأرقام - بوابة دار الهلال',
+    'تعيين 9789 شابا وفتاة فى سوهاج بالقطاع الخاص والاستثماري وتسليم 358 عقدا للعمل بالأردن والسعودية',
+    'تعيين 9789 شابا وفتاة خلال عام 2026 بسوهاج وفرص عمل بالقطاع الخاص',
+    'حصاد وزارة العمل خلال 2026.. توفير فرص عمل',
+    'حصاد مديرية العمل بسوهاج: أعلنت عن وظائف جديدة خلال العام',
+  ]) {
+    assert.equal(isVacancyHeadline(title), false, title);
+    assert.equal(isPublicJob({ ...offer, title }), false, title);
+  }
+  for (const title of [
+    '70 فرصة عمل للمهندسين بسوهاج.. تعرّف على التخصصات المطلوبة وشروط ورابط التقديم - تحيا مصر',
+    'حصاد مديرية العمل بسوهاج وفتح باب التقديم لوظائف جديدة',
+    'حصاد مديرية العمل بسوهاج وتعلن عن وظائف جديدة',
+    'مديرية العمل بسوهاج تعلن عن حاجتها إلى مهندسين',
+  ]) {
+    assert.equal(isVacancyHeadline(title), true, title);
+    assert.equal(isPublicJob({ ...offer, title }), true, title);
+  }
+  assert.ok(isPublicJob({ ...offer, field: 'وظائف محافظة سوهاج', title: 'مشرف مبيعات' }));
+  assert.ok(isPublicJob({ ...offer, origin: 'community', title: 'مدرس رياضيات' }));
+});

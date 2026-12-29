@@ -37,6 +37,10 @@ export function isVacancyHeadline(title: string) {
   // a career guide is not a vacancy. Keep explicit recruitment/application
   // evidence as an override, so a new call for applicants is not suppressed.
   const recruitmentEvidence = /(?:فتح باب (?:التقديم|التوظيف|التعيين)|تعلن عن حاجتها|يعلن عن حاجته|شواغر|وظائف (?:شاغره|خاليه)|مطلوب(?:ه|ين|ون)? .{1,55} (?:للعمل|للتعيين)|(?:موعد|اخر موعد|رابط|شروط) (?:ال)?تقديم|التقديم حتى)(?: |$)/u.test(text);
+  // Annual employment records describe completed recruitment, not current vacancies.
+  const retrospectiveEmploymentReport = /(?:^| )(?:حصاد|انجازات|تقرير سنوي|حصيله) (?:مديريه|وزاره) العمل(?: |$)/u.test(text) || /(?:^| )(?:تم تعيين|تم توظيف|تم تشغيل|تعيين) (?:عدد )?[\p{N}]+ (?:شابا|شاب|شابه|شباب|عاملا|عامل|موظفا|موظف|فتاه)/u.test(text) && /(?:خلال عام|خلال [\p{N}]{4}|العام المنقضي|حصاد|بالارقام)(?: |$)/u.test(text);
+  const newVacancyAnnouncement = /(?:^| )و?(?:تعلن|يعلن|تطرح|يطرح) (?:عن )?(?:وظائف جديده|فرص عمل جديده)(?: |$)/u.test(text);
+  if (retrospectiveEmploymentReport && !recruitmentEvidence) return newVacancyAnnouncement;
   const eventReport = /(?:تستضيف|يستضيف|استضافت|استضاف|اختتام|ختام|شهدت|شهد) .{0,80}(?:تجمع|ملتقي|معرض|ندوه|مؤتمر) .{0,140}(?:فرصه عمل|فرص عمل|وظائف)/u.test(text);
   const developmentReport = /(?:مجمع|مشروع|مبادره|ورش(?:ه)?|متدرب(?:ا|ون|ين)?) .{0,120}(?:يوفر|توفر|وفرت|وفر|يتيح|تتيح) (?:فرصه عمل|فرص عمل)(?: |$)/u.test(text);
   const careerGuide = /^(?:وظائف|وظيفه) .{1,100}(?:الفروع والخطوات|خطوات التقديم|كيفيه التقديم|دليل التقديم|نصائح للتقديم)(?: |$)/u.test(text);
