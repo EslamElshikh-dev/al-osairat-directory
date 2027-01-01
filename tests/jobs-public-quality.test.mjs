@@ -75,3 +75,38 @@ test('retrospective labour reports do not become open jobs', () => {
   assert.ok(isPublicJob({ ...offer, field: 'وظائف محافظة سوهاج', title: 'مشرف مبيعات' }));
   assert.ok(isPublicJob({ ...offer, origin: 'community', title: 'مدرس رياضيات' }));
 });
+
+test('annual governorate recaps require evidence of a current recruiting opportunity', () => {
+  const offer = { origin: 'external', kind: 'offer', field: 'وظائف محلية' };
+  const retrospective = [
+    'حصاد 2026 في سوهاج.. 9 آلاف فرصة عمل و1.3 مليون مستفيد من المبادرات الصحية.. مستشفيات جديدة وتخصصات طبية لأول مرة - صدى البلد',
+    'حصاد عام ٢٠٢٦ بسوهاج: 9789 فرصة عمل في القطاع الخاص',
+    '9 آلاف فرصة عمل.. حصاد 2026 في سوهاج',
+    'حصيلة سنة 2026 لمحافظة سوهاج.. 9 آلاف فرصة عمل',
+    'إنجازات 2026 في سوهاج وتوفير فرص عمل للشباب',
+    'تقرير سنوي 2026: 9 آلاف فرصة عمل بسوهاج',
+  ];
+  const live = [
+    'حصاد 2026 في سوهاج وفتح باب التقديم لوظائف جديدة',
+    'حصاد عام 2026 في سوهاج وتعلن جامعة عن حاجتها إلى معيدين',
+    'حصاد 2026 في سوهاج وتعلن عن وظائف جديدة',
+    'مطلوب عمال حصاد للعمل في سوهاج',
+    'مطلوب عمال حصاد 2027 بسوهاج',
+    '70 فرصة عمل للمهندسين بسوهاج.. شروط ورابط التقديم',
+  ];
+  for (const title of retrospective) {
+    assert.equal(isVacancyHeadline(title), false, title);
+    assert.equal(isPublicJob({ ...offer, title }), false, title);
+  }
+  for (const title of live) {
+    assert.equal(isVacancyHeadline(title), true, title);
+    assert.equal(isPublicJob({ ...offer, title }), true, title);
+  }
+  for (const title of [
+    'معيدون ومدرسون مساعدون — الصيدلة والعلاج الطبيعي | جامعة ميريت',
+    'أعضاء هيئة تدريس — الطب والصيدلة والعلاج الطبيعي | جامعة ميريت',
+    'معيدون ومدرسون مساعدون — الطب البشري | جامعة ميريت',
+  ]) assert.equal(isPublicJob({ ...offer, field: 'التعليم', title }), true, title);
+  assert.equal(isPublicJob({ ...offer, field: 'وظائف محافظة سوهاج', title: 'مندوب تحصيل' }), true);
+  assert.equal(isPublicJob({ ...offer, origin: 'community', title: 'عمال حصاد' }), true);
+});

@@ -38,7 +38,14 @@ export function isVacancyHeadline(title: string) {
   // evidence as an override, so a new call for applicants is not suppressed.
   const recruitmentEvidence = /(?:فتح باب (?:التقديم|التوظيف|التعيين)|تعلن عن حاجتها|يعلن عن حاجته|شواغر|وظائف (?:شاغره|خاليه)|مطلوب(?:ه|ين|ون)? .{1,55} (?:للعمل|للتعيين)|(?:موعد|اخر موعد|رابط|شروط) (?:ال)?تقديم|التقديم حتى)(?: |$)/u.test(text);
   // Annual employment records describe completed recruitment, not current vacancies.
-  const retrospectiveEmploymentReport = /(?:^| )(?:حصاد|انجازات|تقرير سنوي|حصيله) (?:مديريه|وزاره) العمل(?: |$)/u.test(text) || /(?:^| )(?:تم تعيين|تم توظيف|تم تشغيل|تعيين) (?:عدد )?[\p{N}]+ (?:شابا|شاب|شابه|شباب|عاملا|عامل|موظفا|موظف|فتاه)/u.test(text) && /(?:خلال عام|خلال [\p{N}]{4}|العام المنقضي|حصاد|بالارقام)(?: |$)/u.test(text);
+  // A year directly attached to a summary marker also identifies a retrospective
+  // headline, even when the headline names a governorate rather than the labour ministry.
+  const annualRecapHeadline = /^(?:[\p{N}]+(?: الاف| الف)?(?: و[\p{N}]+)? (?:فرصه عمل|فرص عمل|وظيفه|وظائف) )?(?:حصاد|حصيله|انجازات|تقرير سنوي) (?:عام |سنه )?[\p{N}]{4}(?: |$)/u.test(text);
+  const retrospectiveEmploymentReport = annualRecapHeadline || /(?:^| )(?:حصاد|انجازات|تقرير سنوي|حصيله) (?:مديريه|وزاره) العمل(?: |$)/u.test(text) || /(?:^| )(?:تم تعيين|تم توظيف|تم تشغيل|تعيين) (?:عدد )?[\p{N}]+ (?:شابا|شاب|شابه|شباب|عاملا|عامل|موظفا|موظف|فتاه)/u.test(text) && /(?:خلال عام|خلال [\p{N}]{4}|العام المنقضي|حصاد|بالارقام)(?: |$)/u.test(text);
+  // An explicit present-tense hiring statement can name the employer between
+  // the verb and the vacancy. Keep that current offer even in a mixed recap.
+  const recapEmployerRecruitment = /(?:^| )و?(?:تعلن (?:جامعه|شركه|مؤسسه|مدرسه|مستشفي)|يعلن (?:مصنع|بنك|مستشفي))(?: [^ ]+){0,3} عن حاجت(?:ها|ه) (?:الي |ل)?(?:عدد )?(?:[\p{N}]+ )?(?:معيد|مهندس|محاسب|موظف|فني|عامل|سائق|مندوب|ممرض|طبيب|صيدل|مدرس|معلم|مشرف|اخصائي|مطور|مصمم|نجار|كهربائي|سباك)/u.test(text);
+  if (annualRecapHeadline && recapEmployerRecruitment) return true;
   const newVacancyAnnouncement = /(?:^| )و?(?:تعلن|يعلن|تطرح|يطرح) (?:عن )?(?:وظائف جديده|فرص عمل جديده)(?: |$)/u.test(text);
   if (retrospectiveEmploymentReport && !recruitmentEvidence) return newVacancyAnnouncement;
   const eventReport = /(?:تستضيف|يستضيف|استضافت|استضاف|اختتام|ختام|شهدت|شهد) .{0,80}(?:تجمع|ملتقي|معرض|ندوه|مؤتمر) .{0,140}(?:فرصه عمل|فرص عمل|وظائف)/u.test(text);
